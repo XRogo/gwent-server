@@ -41,5 +41,8 @@ function applyTranslations() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  const latestDate = document.getElementById('latestUpdateDate');
+  const latestEntry = Array.isArray(window.wersja) ? window.wersja.find(entry => entry && entry.data) : null;
+  if (latestDate) latestDate.textContent = latestEntry ? latestEntry.data : '—';
   loadLanguage(currentLang);
 });

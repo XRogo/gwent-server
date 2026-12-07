@@ -3,96 +3,385 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gwint – wejście</title>
-    <link rel="stylesheet" href="wejsciowa.css">
+    <title data-locale="site.title"></title>
+    <link rel="stylesheet" href="beta.css">
     <link rel="icon" type="image/x-icon" href="/icons/favicon.ico">
 </head>
 <body>
-
     <div class="bg-layer" aria-hidden="true"></div>
-
-    <div class="stage" id="stage">
-        <div class="container" id="mainContainer">
-
-            <div class="black-bar" id="blackBar"></div>
-
-            <img class="side-left"  src="asset/side.webp" alt="">
-            <img class="side-right" src="asset/side.webp" alt="">
-
-            <!-- Logo + menu pod spodem (nie na logo) -->
-            <div class="top-stack">
-                <img id="gwentLogo" class="logo" src="asset/gwint_en.webp" alt="Gwint">
-                <nav class="menu">
-                    <button type="button" class="menu-btn" id="btnPlay">GRAJ</button>
-                    <button type="button" class="menu-btn" id="btnSettings">USTAWIENIA</button>
-                    <button type="button" class="menu-btn" id="btnInfo">INFO</button>
+    <main class="app-layout" id="appLayout">
+        <section class="main-panel" id="mainContainer" aria-label="" data-locale-aria="menu.main">
+            <img class="edge-bar edge-bar-left" src="asset/side_bar.webp" alt="" aria-hidden="true">
+            <img class="edge-bar edge-bar-right" src="asset/side_bar.webp" alt="" aria-hidden="true">
+            <header class="main-header">
+                <img id="gwentLogo" class="logo" src="asset/gwint_pl.webp" alt="" data-locale-alt="game.name">
+                <nav class="menu" aria-label="" data-locale-aria="menu.main">
+                    <button type="button" class="menu-btn" id="btnPlay" data-locale="bplay"></button>
+                    <button type="button" class="menu-btn" id="btnSettings" data-locale="bsetings"></button>
+                    <button type="button" class="menu-btn" id="btnInfo" data-locale="binfo"></button>
+                    <button type="button" class="menu-btn notification-shortcut" id="alertShortcut" data-locale-aria="notifications.title" data-locale-title="notifications.title">
+                        <span data-locale="notifications.title"></span>
+                        <span id="notificationBadge" class="notification-badge" hidden></span>
+                    </button>
                 </nav>
-            </div>
+            </header>
+            <nav class="footer-actions" aria-label="" data-locale-aria="footer.shortcuts">
+                <a class="footer-action" href="https://discord.gg/3c5fCzhP2t" target="_blank" rel="noopener noreferrer" data-locale-label="footer.discordHint">
+                    <img src="asset/discord.webp" alt="" data-locale-alt="footer.discord">
+                </a>
+                <button class="footer-action" type="button" data-open-panel="changelog" data-locale-label="footer.changelogHint">
+                    <img src="asset/fix.webp" alt="" data-locale-alt="footer.changelog">
+                </button>
+                <button class="footer-action" type="button" data-open-panel="bug-report" data-locale-label="footer.reportBugHint">
+                    <img src="asset/bug.webp" alt="" data-locale-alt="report_bug">
+                </button>
+                <button class="footer-action" type="button" data-open-panel="account" data-locale-label="footer.accountHint">
+                    <img id="accountShortcutIcon" src="asset/konto.webp" alt="" data-locale-alt="account.button">
+                </button>
+                <button class="footer-action" type="button" data-open-panel="language" data-locale-label="footer.languageHint">
+                    <img src="asset/lang.webp" alt="" data-locale-alt="lang">
+                </button>
+            </nav>
+        </section>
 
-            <!-- Ikony: 2% od dołu, 20% od krawędzi kontenera, gap 5% -->
-            <div class="icons">
-                <button type="button" class="icon-btn" id="iconDiscord">
-                    <img src="asset/discord.webp" alt="Discord">
-                </button>
-                <button type="button" class="icon-btn" id="iconFix">
-                    <img src="asset/fix.webp" alt="Fix">
-                </button>
-                <button type="button" class="icon-btn" id="iconBug">
-                    <img src="asset/bug.webp" alt="Bug">
-                </button>
-                <button type="button" class="icon-btn" id="iconLang">
-                    <img src="asset/lang.webp" alt="Lang">
-                </button>
-            </div>
+        <aside class="optional-panel" id="optionalPanel" aria-label="" data-locale-aria="panel.optional" aria-hidden="true">
+            <img class="edge-bar edge-bar-left" src="asset/side_bar.webp" alt="" aria-hidden="true">
+            <img class="edge-bar edge-bar-right" src="asset/side_bar.webp" alt="" aria-hidden="true">
+            <button type="button" class="panel-close" id="optionalClose" aria-label="" data-locale-aria="common.close">×</button>
+            <section class="optional-content" data-panel="changelog" hidden>
+                <h1 class="gwent-title" data-locale="changelog.title"></h1>
+                <div class="panel-divider" aria-hidden="true"></div>
+                <div id="changelogScroll" class="custom-scroll">
+                    <div id="changelogBody" class="scroll-content"></div>
+                    <div class="scrollbar-track">
+                        <div class="scrollbar-thumb" role="scrollbar" tabindex="0" aria-controls="changelogBody"
+                             aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+                             data-locale-aria="scrollbar.changelog">
+                            <img src="asset/suwak.webp" alt="">
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="optional-content" data-panel="settings" hidden>
+                <h1 class="gwent-title" data-locale="settings.title"></h1>
+                <nav class="subtabs" aria-label="" data-locale-aria="settings.categories">
+                    <button type="button" data-settings-tab="general" class="active" data-locale="settings.general"></button>
+                    <button type="button" data-settings-tab="sound" data-locale="settings.sound"></button>
+                    <button type="button" data-settings-tab="cookies" data-locale="settings.cookies"></button>
+                </nav>
+                <div class="settings-section" data-settings-section="general">
+                    <label class="toggle-row"><span data-locale="settings.streamerMode"></span> <input type="checkbox" id="streamerMode"></label>
+                    <p class="muted" data-locale="settings.streamerModeHelp"></p>
+                    <label class="toggle-row"><span data-locale="settings.ignoreNotifications"></span> <input type="checkbox" id="ignoreNotifications"></label>
+                    <p class="muted" data-locale="settings.ignoreNotificationsHelp"></p>
+                </div>
+                <div class="settings-section" data-settings-section="sound" hidden>
+                    <label class="range-row"><span data-locale="settings.lobbyMusic"></span> <output id="lobbyVolumeValue">0%</output>
+                        <input type="range" id="lobbyVolume" min="0" max="200" value="0">
+                    </label>
+                    <label class="range-row"><span data-locale="settings.gameMusic"></span> <output id="gameVolumeValue">30%</output>
+                        <input type="range" id="gameVolume" min="0" max="200" value="30">
+                    </label>
+                    <label class="range-row"><span data-locale="settings.effectsVolume"></span> <output id="effectsVolumeValue">100%</output>
+                        <input type="range" id="effectsVolume" min="0" max="200" value="100">
+                    </label>
+                </div>
+                <div class="settings-section" data-settings-section="cookies" hidden>
+                    <p data-locale="cookie.chooseData"></p>
+                    <div class="cookie-actions">
+                        <button type="button" id="cookieAccept" data-locale="cookie.acceptLocal"></button>
+                        <button type="button" id="cookieReject" data-locale="cookie.removeConsent"></button>
+                        <button type="button" data-clear-storage="nickname" data-locale="cookie.removeNickname"></button>
+                        <button type="button" data-clear-storage="gwint_talie" data-locale="cookie.removeDecks"></button>
+                        <div class="deck-reset-list" aria-label="" data-locale-aria="cookie.removeFactionDeck">
+                            <span data-locale="cookie.removeFactionDeck"></span>
+                            <button type="button" data-clear-deck="1">1</button>
+                            <button type="button" data-clear-deck="2">2</button>
+                            <button type="button" data-clear-deck="3">3</button>
+                            <button type="button" data-clear-deck="4">4</button>
+                            <button type="button" data-clear-deck="5">5</button>
+                        </div>
+                        <button type="button" data-clear-storage="settings" data-locale="cookie.restoreSettings"></button>
+                        <button type="button" data-clear-storage="all" data-locale="cookie.clearAll"></button>
+                    </div>
+                    <p id="cookieStatus" class="muted" role="status"></p>
+                </div>
+            </section>
+            <section class="optional-content" data-panel="language" hidden>
+                <h1 class="gwent-title" id="languagePanelTitle"></h1>
+                <div class="panel-divider" aria-hidden="true"></div>
+                <div class="language-list">
+                    <button type="button" data-lang="pl"><img src="asset/flag/pl.webp" alt=""><span>Polski</span><small>Polski — w pełni dostępny</small></button>
+                    <button type="button" data-lang="en"><img src="asset/flag/en.webp" alt=""><span>English</span><small>English — fully available</small></button>
+                    <button type="button" data-lang="cz"><img src="asset/flag/cz.webp" alt=""><span>Čeština</span><small>Jazyk ještě není podporován</small></button>
+                    <button type="button" data-lang="de"><img src="asset/flag/de.webp" alt=""><span>Deutsch</span><small>Sprache wird noch nicht unterstützt</small></button>
+                    <button type="button" data-lang="es"><img src="asset/flag/es.webp" alt=""><span>Español</span><small>Idioma aún no compatible</small></button>
+                    <button type="button" data-lang="fr"><img src="asset/flag/fr.webp" alt=""><span>Français</span><small>Langue pas encore prise en charge</small></button>
+                    <button type="button" data-lang="it"><img src="asset/flag/it.webp" alt=""><span>Italiano</span><small>Lingua non ancora supportata</small></button>
+                    <button type="button" data-lang="ru"><img src="asset/flag/ru.webp" alt=""><span>Русский</span><small>Язык пока не поддерживается</small></button>
+                    <button type="button" data-lang="ua"><img src="asset/flag/ua.webp" alt=""><span>Українська</span><small>Мову ще не підтримується</small></button>
+                    <button type="button" data-lang="br"><img src="asset/flag/br.webp" alt=""><span>Português</span><small>Idioma ainda não suportado</small></button>
+                </div>
+            </section>
+            <section class="optional-content" data-panel="account" hidden>
+                <h1 class="gwent-title" data-locale="account.title"></h1>
+                <div class="account-summary">
+                    <img id="accountAvatar" src="asset/home.webp" alt="" hidden>
+                    <div><strong id="accountDisplayName" data-locale="common.player"></strong><p id="accountStatus" role="status" data-locale="account.localStatus"></p></div>
+                </div>
+                <label class="field-label" for="accountNickname" data-locale="account.nickname"></label>
+                <input id="accountNickname" class="text-field" type="text" maxlength="24" autocomplete="nickname">
+                <button type="button" class="gold-button" id="accountSaveNickname" data-locale="account.saveNickname"></button>
+                <button type="button" class="gold-button" id="accountDiscordLogin" data-locale="account.discordLogin"></button>
+                <button type="button" class="gold-button" id="accountLogout" hidden data-locale="account.logout"></button>
+                <label class="toggle-row"><span data-locale="account.hideAvatar"></span> <input type="checkbox" id="hideAvatar"></label>
+                <div class="friends-box">
+                    <h2 data-locale="friends.title"></h2>
+                    <nav class="friends-tabs" aria-label="" data-locale-aria="friends.tabs">
+                        <button type="button" class="active" data-friends-tab="friends"><span data-locale="friends.tabFriends"></span></button>
+                        <button type="button" data-friends-tab="incoming"><span data-locale="friends.tabIncoming"></span>
+                            <span id="friendRequestBadge" class="friend-request-badge" hidden></span>
+                        </button>
+                        <button type="button" data-friends-tab="outgoing"><span data-locale="friends.tabOutgoing"></span></button>
+                    </nav>
+                    <form id="friendSearchForm">
+                        <input id="friendSearch" class="text-field" type="search" minlength="2" maxlength="24" placeholder="" data-locale-placeholder="friends.searchPlaceholder" autocomplete="off">
+                        <button type="submit" class="gold-button" data-locale="friends.search"></button>
+                    </form>
+                    <div id="friendSearchResults" class="friend-list" aria-live="polite"></div>
+                    <div id="friendList" class="friend-list" aria-live="polite"></div>
+                </div>
+            </section>
+            <section class="optional-content" data-panel="info" hidden>
+                <h1 class="gwent-title" data-locale="info.title"></h1>
+                <div class="panel-divider" aria-hidden="true"></div>
+                <div id="infoScroll" class="custom-scroll">
+                    <div id="infoInline" class="scroll-content info-inline"></div>
+                    <div class="scrollbar-track">
+                        <div class="scrollbar-thumb" role="scrollbar" tabindex="0" aria-controls="infoInline"
+                             aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+                             data-locale-aria="scrollbar.info">
+                            <img src="asset/suwak.webp" alt="">
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="optional-content" data-panel="bug-report" hidden>
+                <h1 class="gwent-title" data-locale="bugReport.title"></h1>
+                <div class="panel-divider" aria-hidden="true"></div>
+                <form id="bugReportForm" class="bug-report-form">
+                    <label class="field-label" for="bugReportMessage" data-locale="bugReport.message"></label>
+                    <textarea id="bugReportMessage" class="text-field" rows="6" maxlength="1800" required></textarea>
+                    <label class="field-label" for="bugReportNickname" data-locale="bugReport.nickname"></label>
+                    <input id="bugReportNickname" class="text-field" type="text" maxlength="24" autocomplete="nickname">
+                    <label class="field-label" for="bugReportScreenshot" data-locale="bugReport.screenshot"></label>
+                    <input id="bugReportScreenshot" class="text-field" type="file" accept="image/png,image/jpeg,image/webp">
+                    <p class="muted" data-locale="bugReport.screenshotHelp"></p>
+                    <button id="bugReportSubmit" class="gold-button" type="submit" data-locale="bugReport.send"></button>
+                    <p id="bugReportStatus" class="bug-report-status" role="status" aria-live="polite"></p>
+                    <p id="bugReportThanks" class="muted" hidden data-locale="bugReport.thanks"></p>
+                    <a class="bug-report-discord" href="https://discord.gg/3c5fCzhP2t" target="_blank" rel="noopener noreferrer" data-locale="bugReport.discordHint"></a>
+                </form>
+            </section>
+        </aside>
 
-        </div>
+        <section class="selection-panel" id="selectionPanel" aria-label="" data-locale-aria="game.selection" aria-hidden="true">
+            <img class="edge-bar edge-bar-left" src="asset/side_bar.webp" alt="" aria-hidden="true">
+            <img class="edge-bar edge-bar-right" src="asset/side_bar.webp" alt="" aria-hidden="true">
+            <button type="button" class="panel-close" id="selectionClose" aria-label="" data-locale-aria="game.close">×</button>
+            <nav class="mode-tabs" aria-label="" data-locale-aria="game.modes">
+                <span class="mode-hover-name" id="modeHoverName" aria-live="polite"></span>
+                <div class="mode-card-window">
+                    <button type="button" class="mode-home" id="modeHome" title="" data-locale-title="game.home"><img src="asset/home.webp" alt="" data-locale-alt="game.home"></button>
+                    <span class="mode-vertical-divider" aria-hidden="true"><img class="vertical-bar" src="asset/side_bar.webp" alt=""></span>
+                    <div class="mode-card-list" role="group" aria-label="" data-locale-aria="game.modes">
+                        <button type="button" class="mode-tab selected" data-mode="classic" data-locale-title="game.classic" aria-pressed="true">
+                            <span class="mode-card-stack" aria-hidden="true">
+                                <img class="mode-card-layer mode-card-back" src="asset/tryby/g_klasyczny.webp" alt="">
+                                <img class="mode-card-layer mode-card-middle" src="asset/tryby/g_klasyczny.webp" alt="">
+                                <img class="mode-card-layer mode-card-front" src="asset/tryby/g_klasyczny.webp" alt="">
+                            </span>
+                        </button>
+                        <button type="button" class="mode-tab" data-mode="four" data-locale-title="game.modeFour" aria-pressed="false">
+                            <span class="mode-card-stack" aria-hidden="true">
+                                <img class="mode-card-layer mode-card-back" src="asset/tryby/g_1v1v1v1.webp" alt="">
+                                <img class="mode-card-layer mode-card-middle" src="asset/tryby/g_1v1v1v1.webp" alt="">
+                                <img class="mode-card-layer mode-card-front" src="asset/tryby/g_1v1v1v1.webp" alt="">
+                            </span>
+                        </button>
+                        <button type="button" class="mode-tab" data-mode="timed" data-locale-title="game.timedMode" aria-pressed="false">
+                            <span class="mode-card-stack" aria-hidden="true">
+                                <img class="mode-card-layer mode-card-back" src="asset/tryby/g_czasowy.webp" alt="">
+                                <img class="mode-card-layer mode-card-middle" src="asset/tryby/g_czasowy.webp" alt="">
+                                <img class="mode-card-layer mode-card-front" src="asset/tryby/g_czasowy.webp" alt="">
+                            </span>
+                        </button>
+                        <button type="button" class="mode-tab" data-mode="cyberpunk" data-locale-title="tryb.cyberpunkowy" aria-pressed="false">
+                            <span class="mode-card-stack" aria-hidden="true">
+                                <img class="mode-card-layer mode-card-back" src="asset/tryby/g_cyberpunkowy.webp" alt="">
+                                <img class="mode-card-layer mode-card-middle" src="asset/tryby/g_cyberpunkowy.webp" alt="">
+                                <img class="mode-card-layer mode-card-front" src="asset/tryby/g_cyberpunkowy.webp" alt="">
+                            </span>
+                        </button>
+                        <button type="button" class="mode-tab" data-mode="immersive" data-locale-title="tryb.imersywny" aria-pressed="false">
+                            <span class="mode-card-stack" aria-hidden="true">
+                                <img class="mode-card-layer mode-card-back" src="asset/tryby/g_imersyjny.webp" alt="">
+                                <img class="mode-card-layer mode-card-middle" src="asset/tryby/g_imersyjny.webp" alt="">
+                                <img class="mode-card-layer mode-card-front" src="asset/tryby/g_imersyjny.webp" alt="">
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+            <div class="mode-divider" aria-hidden="true"></div>
+            <div class="selection-body">
+                <div class="selection-view" id="lobbyView">
+                    <h2 class="selected-mode-heading"><span data-locale="game.selectedMode"></span> <span id="selectedGameName" data-locale="game.classic"></span></h2>
+                    <div class="modifiers">
+                        <span data-locale="game.modifiers"></span>
+                        <button type="button" class="modifier" data-mod="dlcbaw" data-locale-hover="modifier.bloodWineHover" data-locale-info="modifier.bloodWineInfo"><img src="asset/tryb/gk_mod_dlcbaw.webp" alt="" data-locale-alt="modifier.bloodWine"></button>
+                        <button type="button" class="modifier" data-mod="dlcsotp" data-locale-hover="modifier.songPastHover" data-locale-info="modifier.songPastInfo"><img src="asset/tryb/gk_mod_dlcsotp.webp" alt="" data-locale-alt="modifier.songPast"></button>
+                        <button type="button" class="modifier" data-mod="mix" data-locale-hover="modifier.allCardsHover" data-locale-info="modifier.allCardsInfo"><img src="asset/tryb/gk_mod_mix.webp" alt="" data-locale-alt="modifier.allCards"></button>
+                        <button type="button" class="modifier" data-mod="time" data-locale-hover="modifier.timeLimitHover" data-locale-info="modifier.timeLimitInfo"><img src="asset/tryb/gk_mod_time.webp" alt="" data-locale-alt="modifier.timeLimit"></button>
+                        <button type="button" class="modifier" data-mod="wybor" data-locale-hover="modifier.factionOnlyHover" data-locale-info="modifier.factionOnlyInfo"><img src="asset/tryb/gk_mod_wybor.webp" alt="" data-locale-alt="modifier.factionOnly"></button>
+                        <p class="modifier-description" id="modifierDescription" aria-live="polite"></p>
+                        <span class="tooltip-icon" id="modifierInfo" tabindex="0" data-locale-tip="modifier.infoTip"><img src="asset/info.webp" alt="" data-locale-alt="modifier.info"></span>
+                    </div>
+                    <label class="range-row time-limit" id="timeLimitRow" hidden><span data-locale="game.timeLimit"></span> <output id="timeLimitValue"></output>
+                        <input type="range" id="timeLimit" min="5" max="300" step="5" value="60">
+                    </label>
+                    <div class="lobby-section-divider" aria-hidden="true"></div>
+                    <div class="lobby-columns">
+                        <section class="lobby-half">
+                            <h3 data-locale="lobby.createTitle"></h3>
+                            <button type="button" class="gold-button create-lobby" id="createLobby" data-locale="lobby.createPrompt"></button>
+                            <div class="lobby-code-row" id="lobbyCreatedActions" hidden>
+                                <button type="button" class="image-button" id="regenerateCode" title="" data-locale-title="lobby.newCode"><img src="asset/reload.webp" alt="" data-locale-alt="lobby.newCode"></button>
+                                <span id="lobbyCode"></span>
+                                <button type="button" class="image-button" id="copyCode" title="" data-locale-title="lobby.copyCode"><img src="asset/coppy.webp" alt="" data-locale-alt="lobby.copyCode"></button>
+                            </div>
+                            <button type="button" class="text-button" id="copyInvite" data-locale="lobby.copyInvite" hidden></button>
+                        </section>
+                        <span class="lobby-divider" aria-hidden="true"><img class="vertical-bar" src="asset/side_bar.webp" alt=""></span>
+                        <section class="lobby-half">
+                            <h3 data-locale="lobby.joinTitle"></h3>
+                            <form id="joinForm" class="join-form">
+                                <input id="joinCode" class="text-field code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="" aria-label="" data-locale-placeholder="lobby.codePlaceholder" data-locale-aria="lobby.codePlaceholder">
+                                <button type="submit" class="image-button" title="" data-locale-title="lobby.joinTitle"><img src="asset/accept.webp" alt="" data-locale-alt="lobby.joinTitle"></button>
+                                <button type="button" class="image-button" id="pasteCode" title="" data-locale-title="common.paste"><img src="asset/paste.webp" alt="" data-locale-alt="common.paste"></button>
+                            </form>
+                        </section>
+                    </div>
+                    <div class="lobby-section-divider player-divider" aria-hidden="true"></div>
+                    <div class="player-status">
+                        <p id="opponentStatus">
+                            <span class="player-identity">
+                                <span class="player-role" data-locale="lobby.opponent"></span>
+                                <span id="opponentName" class="player-name" data-locale="lobby.waiting"></span>
+                                <button type="button" class="image-button player-icon-button player-edit-toggle" id="toggleOpponentEdit" aria-disabled="true" title="" data-locale-title="lobby.opponentEditHint" aria-pressed="false">
+                                    <img src="asset/edit_accept.webp" alt="" data-locale-alt="lobby.allowOpponentEdit">
+                                </button>
+                            </span>
+                            <span class="ready-state" data-locale="lobby.notReady"></span>
+                        </p>
+                        <p>
+                            <span class="player-identity">
+                                <span class="player-role" data-locale="lobby.you"></span>
+                                <span id="playerNickname" class="player-name"></span>
+                                <button type="button" class="image-button player-icon-button" id="editNicknameBtn" title="" data-locale-title="lobby.editNicknameHint">
+                                    <img src="asset/edit.webp" alt="" data-locale-alt="lobby.editNickname">
+                                </button>
+                            </span>
+                            <span id="playerReadyState" class="ready-state" data-locale="lobby.notReady"></span>
+                        </p>
+                        <div id="countdownDisplay" class="countdown-text" aria-live="polite"></div>
+                        <button type="button" class="gold-button ready-button" id="readyButton" disabled data-locale="lobby.ready"></button>
+                        <button type="button" class="gold-button" id="startGameButton" hidden data-locale="lobby.startGame"></button>
+                        <p id="playerActionHint" class="player-action-hint" aria-live="polite"></p>
+                    </div>
+                </div>
+                <div class="selection-view mode-view" id="modeView" hidden>
+                    <div class="mode-preview">
+                        <img src="/asset/tryby/tymczasem.webp" alt="" data-locale-alt="game.previewAlt">
+                        <video autoplay muted loop playsinline hidden></video>
+                        <div>
+                            <h2 data-locale="game.classic"></h2>
+                            <p data-locale="game.classicDescription"></p>
+                            <h3 id="modeModifiersHeading" data-locale="game.optionalModifiers"></h3>
+                            <div class="modifiers mode-modifiers">
+                                <button type="button" class="modifier" data-mod="dlcbaw" data-locale-tip="modifier.bloodWineTip"><img src="asset/tryb/gk_mod_dlcbaw.webp" alt="" data-locale-alt="modifier.bloodWine"></button>
+                                <button type="button" class="modifier" data-mod="dlcsotp" data-locale-tip="modifier.songPastTip"><img src="asset/tryb/gk_mod_dlcsotp.webp" alt="" data-locale-alt="modifier.songPast"></button>
+                                <button type="button" class="modifier" data-mod="mix" data-locale-tip="modifier.allCardsTip"><img src="asset/tryb/gk_mod_mix.webp" alt="" data-locale-alt="modifier.allCards"></button>
+                                <button type="button" class="modifier" data-mod="time" data-locale-tip="modifier.timeLimitTip"><img src="asset/tryb/gk_mod_time.webp" alt="" data-locale-alt="modifier.timeLimit"></button>
+                                <button type="button" class="modifier" data-mod="wybor" data-locale-tip="modifier.factionOnlyTip"><img src="asset/tryb/gk_mod_wybor.webp" alt="" data-locale-alt="modifier.factionOnly"></button>
+                            </div>
+                            <label class="range-row time-limit" id="modeTimeLimitRow" hidden><span data-locale="game.timeLimit"></span> <output id="modeTimeLimitValue"></output>
+                                <input type="range" id="modeTimeLimit" min="5" max="300" step="5" value="60">
+                            </label>
+                            <div class="alt-cards-control" id="modeAltCardsRow" hidden>
+                                <button type="button" class="alt-cards-toggle" id="altCardsToggle" aria-pressed="false" title="" data-locale-title="game.altCardsToggle">
+                                    <span class="alt-cards-stack" aria-hidden="true">
+                                        <img class="alt-card alt-card-default" src="asset/alt_card_1.webp" alt="">
+                                        <img class="alt-card alt-card-alt" src="asset/alt_card_2.webp" alt="">
+                                    </span>
+                                    <span class="alt-cards-label" id="altCardsLabel"></span>
+                                </button>
+                            </div>
+                            <div class="mode-actions">
+                                <button type="button" class="gold-button" id="selectModeButton" data-locale="game.selectMode"></button>
+                                <button type="button" class="gold-button" id="setDeckButton"><img src="asset/set_deck.webp" alt=""><span data-locale="game.setDeck"></span></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mode-modifier-details" id="modeModifierDetails" aria-live="polite" hidden>
+                        <h3 id="modeModifierName"></h3>
+                        <p id="modeModifierDesc"></p>
+                    </div>
+                    <div class="mode-view-footer">
+                        <span class="mode-version-info" id="modeVersionInfo"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <div id="versionBadge" class="version-badge" aria-label="" data-locale-aria="site.version">
+        <span id="versionDate">—</span><span class="version-sep">·</span><span id="versionNum">—</span>
     </div>
-
-    <button type="button" id="accountButton" class="account-button">
-        <span data-locale="account.button">Konto</span>
-    </button>
-
-    <div id="accountModal" class="account-overlay" hidden>
-        <section class="account-panel" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
-            <button type="button" id="accountClose" class="account-close"
-                aria-label="Zamknij" data-locale-aria="account.close">×</button>
-            <h2 id="accountTitle" class="account-title" data-locale="account.title">Konto gracza</h2>
-            <p id="accountStatus" class="account-status" role="status"></p>
-
-            <label class="account-label" for="accountNickname" data-locale="account.nickname">Nick</label>
-            <input id="accountNickname" class="account-input" type="text" maxlength="24" autocomplete="nickname">
-            <button type="button" id="accountSaveNickname" class="account-action" data-locale="account.saveNickname">
-                Zapisz nick
-            </button>
-
-            <p class="account-description" data-locale="account.localDescription">
-                Profil lokalny i talie są zapisywane w tej przeglądarce.
-            </p>
-            <button type="button" id="accountDiscordLogin" class="account-action" data-locale="account.discordLogin">
-                Zaloguj przez Discord
-            </button>
-            <button type="button" id="accountLogout" class="account-action" data-locale="account.logout" hidden>
-                Wyloguj
-            </button>
+    <div id="alertModal" class="alert-modal" role="dialog" aria-modal="true" aria-labelledby="alertTitle" hidden>
+        <section class="alert-card">
+            <button type="button" id="alertClose" class="alert-close" aria-label="Zamknij">×</button>
+            <section id="gameInviteNotifications" class="game-invite-notifications" hidden aria-live="polite">
+                <h2 id="gameInviteHeading" data-locale="notifications.gameInvites"></h2>
+                <div id="gameInviteNotificationList"></div>
+            </section>
+            <section id="friendRequestNotifications" class="game-invite-notifications" hidden aria-live="polite">
+                <h2 id="friendRequestHeading" data-locale="notifications.friendRequests"></h2>
+                <div id="friendRequestNotificationList"></div>
+            </section>
+            <section id="activeSiteAlert">
+                <h1 id="alertTitle" class="alert-title"></h1>
+                <div class="alert-divider" aria-hidden="true"></div>
+                <p id="alertInformation" class="alert-information"></p>
+            </section>
         </section>
     </div>
-
-    <button type="button" id="versionBadge" class="version-badge" title="Changelog">
-        <span id="versionDate">—</span>
-        <span class="version-sep">·</span>
-        <span id="versionNum">—</span>
-    </button>
-
-    <div id="changelogModal" class="modal-overlay" hidden>
-        <div class="modal-panel">
-            <button type="button" class="modal-close" id="changelogClose" aria-label="Zamknij">×</button>
-            <h2 class="modal-title">Changelog</h2>
-            <div id="changelogBody" class="modal-body"></div>
+    <div id="cookieBanner" class="cookie-banner" hidden>
+        <p data-locale="cookie.bannerText"></p>
+        <button type="button" id="acceptCookies" class="gold-button" data-locale="cookie.accept"></button>
+        <button type="button" id="rejectCookies" class="text-button" data-locale="cookie.reject"></button>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="orientationWarning" class="orientation-warning" role="alert">
+        <div class="orientation-card">
+            <h2 data-locale="orientation.title">Wymagana orientacja pozioma</h2>
+            <p data-locale="orientation.message">Gra działa poprawnie na poziomych monitorach, a nie pionowych. Na telefonie obróć ekran poziomo.</p>
         </div>
     </div>
-
+    <audio id="lobbyMusic" preload="none" loop></audio>
+    <script src="/socket.io/socket.io.js"></script>
     <script src="changelog.js"></script>
     <script src="accountSync.js"></script>
-    <script src="wejsciowa.js"></script>
+    <script src="tryby.js"></script>
+    <script src="beta.js"></script>
 </body>
 </html>

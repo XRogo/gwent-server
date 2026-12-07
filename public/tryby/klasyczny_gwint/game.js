@@ -161,18 +161,43 @@ if (socket && gameCode) {
 
     // Śledzi czas zakończenia ostatniego dźwięku (do opóźnienia banera)
     window._lastSoundEndTime = 0;
+    let effectsAudioContext = null;
 
     function playSound(id, onEnded) {
         const el = document.getElementById(id);
         if (!el) { if (onEnded) onEnded(); return null; }
         const clone = el.cloneNode();
-        clone.volume = el.volume;
-        clone.play().catch(() => { if (onEnded) onEnded(); });
+        const storedEffectsVolume = localStorage.getItem('gwent_effects_volume');
+        const effectsVolume = storedEffectsVolume === null ? 100 : Number(storedEffectsVolume);
+        const multiplier = Number.isFinite(effectsVolume) ? Math.max(0, Math.min(2, effectsVolume / 100)) : 1;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        let source = null;
+        let gain = null;
+        if (AudioContextClass) {
+            if (!effectsAudioContext) effectsAudioContext = new AudioContextClass();
+            source = effectsAudioContext.createMediaElementSource(clone);
+            gain = effectsAudioContext.createGain();
+            gain.gain.value = multiplier;
+            source.connect(gain);
+            gain.connect(effectsAudioContext.destination);
+            if (effectsAudioContext.state === 'suspended') effectsAudioContext.resume().catch(() => {});
+            clone.volume = el.volume;
+        } else {
+            clone.volume = Math.min(1, el.volume * multiplier);
+        }
         clone.addEventListener('ended', () => {
+            if (source) source.disconnect();
+            if (gain) gain.disconnect();
             clone.remove();
             if (onEnded) onEnded();
         }, { once: true });
         document.body.appendChild(clone);
+        clone.play().catch(() => {
+            if (source) source.disconnect();
+            if (gain) gain.disconnect();
+            clone.remove();
+            if (onEnded) onEnded();
+        });
         // Śledź kiedy dźwięk się skończy (dla opóźnienia banera)
         if (el.duration && isFinite(el.duration)) {
             window._lastSoundEndTime = Math.max(window._lastSoundEndTime, Date.now() + el.duration * 1000);

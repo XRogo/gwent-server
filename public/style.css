@@ -361,7 +361,8 @@ body {
     /* Poniżej karuzeli i opisów pod trybami */
 }
 
-.mode-image img {
+.mode-image img,
+.mode-image video {
     width: 100%;
     height: 100%;
     object-fit: cover;

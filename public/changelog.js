@@ -15,6 +15,16 @@
 //    }, <- jeśli coś jest usunięte to ignoruj i nie pisz np czego dotyczy (bo najprawdopodobniej wszystkeigo) 
     
 const wersja = [
+
+
+     {
+        version0: "3.1",
+        data: ".12.2026",
+        zmiany: {
+            line1: '',
+            line2: '',
+        }
+     }, 
      {
         version0: "3.02",
         data: "24.11.2026",
@@ -389,4 +399,5 @@ const wersja = [
         image: "/asset/aktualizacja_grafiki/2.1.webp"
     }
 ];
-window.wersja = wersja;
+if (typeof window !== 'undefined') window.wersja = wersja;
+if (typeof module !== 'undefined') module.exports = wersja;

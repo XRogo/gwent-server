@@ -117,6 +117,11 @@ async function getAccount(req) {
     const token = parseCookies(req)[SESSION_COOKIE];
     if (!token) return null;
 
+    return getAccountBySessionToken(token);
+}
+
+async function getAccountBySessionToken(token) {
+    if (typeof token !== 'string' || !token) return null;
     const result = await getPool().query(
         `SELECT a.id, a.nickname, a.avatar, a.decks_json
          FROM account_sessions s
@@ -178,12 +183,25 @@ async function initializeAccountsDatabase() {
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
 
+        CREATE TABLE IF NOT EXISTS account_friend_requests (
+            requester_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            recipient_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted')),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (requester_id, recipient_id),
+            CHECK (requester_id <> recipient_id)
+        );
+
+        CREATE INDEX IF NOT EXISTS account_friend_requests_recipient_idx
+            ON account_friend_requests (recipient_id, status);
+
         CREATE INDEX IF NOT EXISTS account_sessions_expires_at_idx
             ON account_sessions (expires_at);
     `);
 }
 
-function registerAccountRoutes(app) {
+function registerAccountRoutes(app, notifyAccount = () => {}) {
     app.get('/api/auth/status', (_req, res) => {
         res.json({ configured: isConfigured() });
     });
@@ -291,6 +309,152 @@ function registerAccountRoutes(app) {
         }
     });
 
+    app.get('/api/friends', requireAccount(async (req, res) => {
+        const result = await getPool().query(
+            `SELECT a.id, a.nickname, a.avatar, r.status,
+                    (r.requester_id = $1) AS outgoing
+             FROM account_friend_requests r
+             JOIN accounts a ON a.id = CASE
+                 WHEN r.requester_id = $1 THEN r.recipient_id
+                 ELSE r.requester_id
+             END
+             WHERE r.requester_id = $1 OR r.recipient_id = $1
+             ORDER BY a.nickname`,
+            [req.account.id]
+        );
+        const friends = [];
+        const incoming = [];
+        const outgoing = [];
+        result.rows.forEach(row => {
+            const person = { id: row.id, nickname: row.nickname, avatar: row.avatar };
+            if (row.status === 'accepted') friends.push(person);
+            else if (row.outgoing) outgoing.push(person);
+            else incoming.push(person);
+        });
+        res.json({ friends, incoming, outgoing });
+    }));
+
+    app.get('/api/friends/search', requireAccount(async (req, res) => {
+        const query = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 24) : '';
+        if (query.length < 2) {
+            return res.status(400).json({ error: 'Wpisz co najmniej 2 znaki nicku.' });
+        }
+        const result = await getPool().query(
+            `SELECT a.id, a.nickname, a.avatar
+             FROM accounts a
+             WHERE a.id <> $1 AND strpos(lower(a.nickname), lower($2)) > 0
+               AND NOT EXISTS (
+                   SELECT 1 FROM account_friend_requests r
+                   WHERE (r.requester_id = $1 AND r.recipient_id = a.id)
+                      OR (r.requester_id = a.id AND r.recipient_id = $1)
+               )
+             ORDER BY a.nickname
+             LIMIT 15`,
+            [req.account.id, query]
+        );
+        res.json({ users: result.rows });
+    }));
+
+    app.post('/api/friends/requests', sameOrigin, requireAccount(async (req, res) => {
+        const targetId = typeof (req.body && req.body.userId) === 'string'
+            ? req.body.userId
+            : String((req.body && req.body.userId) || '');
+        if (!/^\d{1,19}$/.test(targetId) || targetId === String(req.account.id)) {
+            return res.status(400).json({ error: 'Nieprawidłowe konto gracza.' });
+        }
+
+        const client = await getPool().connect();
+        try {
+            await client.query('BEGIN');
+            const target = await client.query('SELECT id FROM accounts WHERE id = $1', [targetId]);
+            if (!target.rowCount) {
+                await client.query('ROLLBACK');
+                return res.status(404).json({ error: 'Nie znaleziono takiego konta.' });
+            }
+
+            const reverse = await client.query(
+                `SELECT status FROM account_friend_requests
+                 WHERE requester_id = $1 AND recipient_id = $2 FOR UPDATE`,
+                [targetId, req.account.id]
+            );
+            if (reverse.rows[0] && reverse.rows[0].status === 'pending') {
+                await client.query(
+                    `UPDATE account_friend_requests SET status = 'accepted', updated_at = NOW()
+                     WHERE requester_id = $1 AND recipient_id = $2`,
+                    [targetId, req.account.id]
+                );
+                await client.query('COMMIT');
+                notifyAccount(targetId, 'friend-requests-updated');
+                notifyAccount(req.account.id, 'friend-requests-updated');
+                return res.json({ status: 'accepted' });
+            }
+            if (reverse.rows[0] && reverse.rows[0].status === 'accepted') {
+                await client.query('ROLLBACK');
+                return res.status(409).json({ error: 'Ten gracz jest już znajomym.' });
+            }
+
+            const existing = await client.query(
+                `SELECT status FROM account_friend_requests
+                 WHERE requester_id = $1 AND recipient_id = $2 FOR UPDATE`,
+                [req.account.id, targetId]
+            );
+            if (existing.rows.length) {
+                await client.query('ROLLBACK');
+                return res.status(409).json({ error: 'Zaproszenie zostało już wysłane.' });
+            }
+            await client.query(
+                `INSERT INTO account_friend_requests (requester_id, recipient_id)
+                 VALUES ($1, $2)`,
+                [req.account.id, targetId]
+            );
+            await client.query('COMMIT');
+            notifyAccount(targetId, 'friend-request-received', { nickname: req.account.nickname });
+            res.status(201).json({ status: 'pending' });
+        } catch (error) {
+            await client.query('ROLLBACK');
+            throw error;
+        } finally {
+            client.release();
+        }
+    }));
+
+    app.patch('/api/friends/requests/:userId', sameOrigin, requireAccount(async (req, res) => {
+        if (!/^\d{1,19}$/.test(req.params.userId)) {
+            return res.status(400).json({ error: 'Nieprawidłowe konto gracza.' });
+        }
+        if (!req.body || req.body.action !== 'accept') {
+            return res.status(400).json({ error: 'Nieprawidłowa operacja.' });
+        }
+        const result = await getPool().query(
+            `UPDATE account_friend_requests SET status = 'accepted', updated_at = NOW()
+             WHERE requester_id = $1 AND recipient_id = $2 AND status = 'pending'
+             RETURNING requester_id`,
+            [req.params.userId, req.account.id]
+        );
+        if (!result.rowCount) {
+            return res.status(404).json({ error: 'Nie znaleziono oczekującego zaproszenia.' });
+        }
+        notifyAccount(req.params.userId, 'friend-requests-updated');
+        res.json({ status: 'accepted' });
+    }));
+
+    app.delete('/api/friends/:userId', sameOrigin, requireAccount(async (req, res) => {
+        if (!/^\d{1,19}$/.test(req.params.userId)) {
+            return res.status(400).json({ error: 'Nieprawidłowe konto gracza.' });
+        }
+        const result = await getPool().query(
+            `DELETE FROM account_friend_requests
+             WHERE ((requester_id = $1 AND recipient_id = $2)
+                 OR (requester_id = $2 AND recipient_id = $1))
+             RETURNING requester_id`,
+            [req.account.id, req.params.userId]
+        );
+        if (!result.rowCount) return res.status(404).json({ error: 'Nie znaleziono relacji.' });
+        notifyAccount(req.params.userId, 'friend-requests-updated');
+        notifyAccount(req.account.id, 'friend-requests-updated');
+        res.status(204).end();
+    }));
+
     app.patch('/api/me', sameOrigin, requireAccount(async (req, res) => {
         const nickname = typeof (req.body && req.body.nickname) === 'string'
             ? req.body.nickname.trim()
@@ -347,4 +511,4 @@ function registerAccountRoutes(app) {
     });
 }
 
-module.exports = { initializeAccountsDatabase, registerAccountRoutes };
+module.exports = { initializeAccountsDatabase, registerAccountRoutes, getAccountBySessionToken, getPool };

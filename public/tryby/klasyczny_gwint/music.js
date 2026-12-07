@@ -23,11 +23,34 @@
 
     let volume = parseFloat(load(LS_VOL, '0.3'));
     if (!Number.isFinite(volume)) volume = 0.3;
+    volume = Math.max(0, Math.min(2, volume));
     let muted = load(LS_MUTE, 'false') === 'true';
 
     const audio = new Audio();
     audio.preload = 'auto';
-    audio.volume = muted ? 0 : volume;
+    let audioContext = null;
+    let musicSource = null;
+    let musicGain = null;
+
+    function applyVolume() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+            if (!audioContext) audioContext = new AudioContextClass();
+            if (!musicSource) {
+                musicSource = audioContext.createMediaElementSource(audio);
+                musicGain = audioContext.createGain();
+                musicSource.connect(musicGain);
+                musicGain.connect(audioContext.destination);
+            }
+            musicGain.gain.value = muted ? 0 : volume;
+            if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+            audio.volume = 1;
+        } else {
+            audio.volume = muted ? 0 : Math.min(1, volume);
+        }
+    }
+
+    applyVolume();
 
     // losowa kolejność, bez powtórzeń aż do końca listy
     let queue = [];
@@ -51,6 +74,7 @@
         const handler = () => {
             ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
                 window.removeEventListener(ev, handler, true));
+            if (audioContext && audioContext.state === 'suspended') audioContext.resume().catch(() => {});
             if (audio.paused) audio.play().catch(() => {});
         };
         ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
@@ -74,18 +98,18 @@
     }
 
     function setVolume(v) {
-        volume = Math.max(0, Math.min(1, v));
+        volume = Math.max(0, Math.min(2, v));
         if (volume > 0) muted = false;
         save(LS_VOL, volume);
         save(LS_MUTE, muted);
-        audio.volume = muted ? 0 : volume;
+        applyVolume();
         refreshUI();
     }
     function toggleMute() {
         muted = !muted;
         if (!muted && volume <= 0.001) volume = 0.3;
         save(LS_MUTE, muted);
-        audio.volume = muted ? 0 : volume;
+        applyVolume();
         refreshUI();
     }
 
@@ -130,7 +154,7 @@
         sliderWrap.className = 'music-slider-wrap';
         const slider = document.createElement('input');
         slider.type = 'range';
-        slider.min = 0; slider.max = 1; slider.step = 0.01;
+        slider.min = 0; slider.max = 2; slider.step = 0.01;
         slider.addEventListener('input', () => setVolume(parseFloat(slider.value)));
         sliderWrap.appendChild(slider);
 

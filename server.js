@@ -2,16 +2,275 @@ require('dotenv').config();
 
 const express = require('express');
 const http = require('http');
+const path = require('path');
+const { spawn } = require('child_process');
 const { Server } = require('socket.io');
 const crypto = require('crypto');
-const { initializeAccountsDatabase, registerAccountRoutes } = require('./accounts');
+const {
+    initializeAccountsDatabase,
+    registerAccountRoutes,
+    getAccountBySessionToken,
+    getPool
+} = require('./accounts');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
+let alertBotProcess = null;
+const connectedSiteClients = new Set();
+const accountSockets = new Map();
+const gameInvitations = new Map();
+
+const bugReportRequests = new Map();
+const BUG_REPORT_WINDOW_MS = 15 * 60 * 1000;
+const BUG_REPORT_LIMIT = 3;
+const BUG_REPORT_IMAGE_LIMIT = 5 * 1024 * 1024;
+const parseBugReportBody = express.raw({ type: 'application/json', limit: '7mb' });
+
+app.post('/api/bug-reports', (req, res, next) => {
+    parseBugReportBody(req, res, error => {
+        if (!error) return next();
+        if (error.type === 'entity.too.large') {
+            return res.status(413).json({ error: 'Raport lub załącznik jest zbyt duży.' });
+        }
+        next(error);
+    });
+}, async (req, res) => {
+    const webhookValue = process.env.DISCORD_BUG_REPORT_WEBHOOK_URL;
+    let webhookUrl;
+    try {
+        const parsedWebhook = new URL(webhookValue || '');
+        if (parsedWebhook.protocol !== 'https:' ||
+            parsedWebhook.hostname !== 'discord.com' ||
+            parsedWebhook.port ||
+            parsedWebhook.username ||
+            parsedWebhook.password ||
+            parsedWebhook.search ||
+            parsedWebhook.hash ||
+            !/^\/api\/webhooks\/\d+\/[^/]+$/.test(parsedWebhook.pathname)) {
+            throw new Error('Invalid webhook URL');
+        }
+        webhookUrl = parsedWebhook.toString();
+    } catch {
+        return res.status(503).json({ error: 'Zgłoszenia błędów nie są skonfigurowane.' });
+    }
+
+    const now = Date.now();
+    const clientAddress = req.socket.remoteAddress || 'unknown';
+    const rateLimit = bugReportRequests.get(clientAddress);
+    if (rateLimit && now - rateLimit.windowStartedAt < BUG_REPORT_WINDOW_MS &&
+        rateLimit.count >= BUG_REPORT_LIMIT) {
+        return res.status(429).json({ error: 'Przekroczono limit zgłoszeń. Spróbuj ponownie później.' });
+    }
+    if (!rateLimit && bugReportRequests.size >= 10000) {
+        for (const [address, entry] of bugReportRequests) {
+            if (now - entry.windowStartedAt >= BUG_REPORT_WINDOW_MS) bugReportRequests.delete(address);
+            if (bugReportRequests.size < 10000) break;
+        }
+        if (bugReportRequests.size >= 10000) {
+            bugReportRequests.delete(bugReportRequests.keys().next().value);
+        }
+    }
+    if (!rateLimit || now - rateLimit.windowStartedAt >= BUG_REPORT_WINDOW_MS) {
+        bugReportRequests.set(clientAddress, { windowStartedAt: now, count: 1 });
+    } else {
+        rateLimit.count += 1;
+    }
+
+    if (!Buffer.isBuffer(req.body)) {
+        return res.status(400).json({ error: 'Nieprawidłowy format zgłoszenia.' });
+    }
+
+    let report;
+    try {
+        report = JSON.parse(req.body.toString('utf8'));
+    } catch {
+        return res.status(400).json({ error: 'Nieprawidłowy format zgłoszenia.' });
+    }
+    if (!report || typeof report !== 'object' || Array.isArray(report)) {
+        return res.status(400).json({ error: 'Nieprawidłowy format zgłoszenia.' });
+    }
+
+    const singleLine = value => String(value || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+    const discordNickname = singleLine(report.discordNickname);
+    const websiteNickname = singleLine(report.websiteNickname);
+    const message = typeof report.message === 'string'
+        ? report.message.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim()
+        : '';
+    if (!message || message.length > 1800 || discordNickname.length > 24 || websiteNickname.length > 24) {
+        return res.status(400).json({ error: 'Dane zgłoszenia są nieprawidłowe.' });
+    }
+
+    const form = new FormData();
+    form.append('payload_json', JSON.stringify({
+        content: `Nick: ${discordNickname ? `"${discordNickname}"` : 'brak'}\nNick na stronie: "${websiteNickname || 'brak'}"\nTreść:\n${message}`,
+        allowed_mentions: { parse: [] }
+    }));
+
+    if (report.screenshot) {
+        if (typeof report.screenshot !== 'string') {
+            return res.status(400).json({ error: 'Nieprawidłowy zrzut ekranu.' });
+        }
+        const imageMatch = report.screenshot.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+        if (!imageMatch) {
+            return res.status(400).json({ error: 'Dozwolone są zrzuty PNG, JPG lub WebP.' });
+        }
+        const image = Buffer.from(imageMatch[2], 'base64');
+        const validImage = imageMatch[1] === 'png'
+            ? image.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+            : imageMatch[1] === 'jpeg'
+                ? image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff
+                : image.subarray(0, 4).toString('ascii') === 'RIFF' &&
+                  image.subarray(8, 12).toString('ascii') === 'WEBP';
+        if (!image.length || image.length > BUG_REPORT_IMAGE_LIMIT ||
+            image.toString('base64') !== imageMatch[2] || !validImage) {
+            return res.status(400).json({ error: 'Zrzut ekranu jest uszkodzony lub przekracza limit 5 MB.' });
+        }
+        const extension = imageMatch[1] === 'jpeg' ? 'jpg' : imageMatch[1];
+        form.append('files[0]', new Blob([image], { type: `image/${imageMatch[1]}` }), `zgloszenie.${extension}`);
+    }
+
+    const abortController = new AbortController();
+    const webhookTimeout = setTimeout(() => abortController.abort(), 10000);
+    try {
+        const response = await fetch(webhookUrl, {
+            method: 'POST',
+            body: form,
+            signal: abortController.signal
+        });
+        if (!response.ok) {
+            console.error(`[BUG REPORT] Discord webhook returned HTTP ${response.status}.`);
+            return res.status(502).json({ error: 'Discord nie przyjął zgłoszenia.' });
+        }
+        res.json({ ok: true });
+    } catch (error) {
+        console.error(`[BUG REPORT] Webhook request failed (${error.name || 'unknown error'}).`);
+        res.status(502).json({ error: 'Nie udało się połączyć z Discordem.' });
+    } finally {
+        clearTimeout(webhookTimeout);
+    }
+});
+
+let activeAlert = null;
+let alertUpdatedAt = 0;
+
+function parseAlertTime(value) {
+    const text = String(value || '').trim();
+    if (!text) return null;
+
+    const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+    const dottedMatch = text.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:[T ](\d{1,2}):(\d{2}))?$/);
+    const match = isoMatch || dottedMatch;
+    if (!match) return null;
+
+    const isIso = Boolean(isoMatch);
+    const year = Number(isIso ? match[1] : match[3]);
+    const month = Number(match[2]);
+    const day = Number(isIso ? match[3] : match[1]);
+    const hasTime = Boolean(match[4]);
+    const hour = hasTime ? Number(match[4]) : 23;
+    const minute = hasTime ? Number(match[5]) : 59;
+    const second = hasTime ? Number(isIso && match[6] ? match[6] : 0) : 59;
+
+    if (month < 1 || month > 12 || day < 1 || day > 31 ||
+        hour > 23 || minute > 59 || second > 59) return null;
+
+    const date = new Date(year, month - 1, day, hour, minute, second);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 ||
+        date.getDate() !== day || date.getHours() !== hour ||
+        date.getMinutes() !== minute || date.getSeconds() !== second) return null;
+    return date.getTime();
+}
+
+function parseDiscordAlert(payload) {
+    if (!payload || typeof payload !== 'object') return null;
+
+    let time = payload.time;
+    let title = payload.title;
+    let information = payload.information || payload.info;
+
+    if (typeof payload.message === 'string') {
+        const commands = [];
+        const commandPattern = /\[([a-zA-Z]+):\s*([\s\S]*?)\]/g;
+        let match;
+        while ((match = commandPattern.exec(payload.message)) !== null) {
+            commands.push([match[1].toLowerCase(), match[2].replace(/^["']|["']$/g, '').trim()]);
+        }
+        if (!commands.length) return null;
+        for (const [key, value] of commands) {
+            if (key === 'time') time = value;
+            if (key === 'title' || key === 'tytul') title = value;
+            if (key === 'information' || key === 'info' || key === 'informacja') information = value;
+        }
+    }
+
+    title = typeof title === 'string' ? title.trim() : '';
+    information = typeof information === 'string' ? information.trim() : '';
+    if (!title || !information) return null;
+
+    const expiresAt = parseAlertTime(time);
+    if (!expiresAt || expiresAt <= Date.now()) return null;
+
+    const source = JSON.stringify({ time: time || null, title, information });
+    return {
+        id: crypto.createHash('sha256').update(source).digest('hex'),
+        expiresAt,
+        title,
+        information
+    };
+}
+
+app.post('/api/alerts', express.json({ limit: '16kb' }), (req, res) => {
+    const configuredSecret = process.env.DISCORD_ALERT_SECRET;
+    if (!configuredSecret) {
+        return res.status(503).json({ error: 'Alerty Discord nie są skonfigurowane.' });
+    }
+    const authorization = req.get('authorization') || '';
+    if (authorization !== `Bearer ${configuredSecret}`) {
+        return res.status(401).json({ error: 'Nieprawidłowy klucz alertu.' });
+    }
+
+    const alert = parseDiscordAlert(req.body);
+    if (!alert) {
+        return res.status(400).json({
+            error: 'Nieprawidłowy alert. Wymagane są przyszły czas wygaśnięcia, tytuł i informacja.'
+        });
+    }
+    activeAlert = alert;
+    alertUpdatedAt = Date.now();
+    io.emit('site-alert', activeAlert);
+    res.json({ ok: true, active: true, alert: activeAlert });
+});
+
+app.delete('/api/alerts', (req, res) => {
+    const configuredSecret = process.env.DISCORD_ALERT_SECRET;
+    const authorization = req.get('authorization') || '';
+    if (!configuredSecret || authorization !== `Bearer ${configuredSecret}`) {
+        return res.status(configuredSecret ? 401 : 503).json({ error: 'Nieprawidłowy klucz lub konfiguracja alertu.' });
+    }
+    activeAlert = null;
+    alertUpdatedAt = Date.now();
+    io.emit('site-alert', null);
+    res.json({ ok: true, active: false });
+});
+
+app.get('/api/alerts', (_req, res) => {
+    if (activeAlert && activeAlert.expiresAt && activeAlert.expiresAt <= Date.now()) {
+        activeAlert = null;
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json({
+        active: Boolean(activeAlert),
+        alert: activeAlert,
+        updatedAt: alertUpdatedAt
+    });
+});
 
 app.use(express.json({ limit: '16kb' }));
-registerAccountRoutes(app);
+registerAccountRoutes(app, (accountId, event, payload) => {
+    const sockets = accountSockets.get(String(accountId));
+    if (sockets) sockets.forEach(socketId => io.to(socketId).emit(event, payload));
+});
 
 const { registerClassicGwentEvents } = require('./server_gwent_classic');
 const games = {};
@@ -156,6 +415,8 @@ function buildStatus(game) {
         player2Connected: !!(game.p2 && game.p2.connected && isSocketAlive(game.p2.socketId)),
         player1Nickname: game.p1 ? game.p1.nickname : null,
         player2Nickname: game.p2 ? game.p2.nickname : null,
+        player1Ready: !!(game.p1 && game.p1.ready),
+        player2Ready: !!(game.p2 && game.p2.ready),
         status: game.status
     };
 }
@@ -172,6 +433,8 @@ function broadcastStatus(gameCode, specificSocket = null) {
             player2Connected: !!(game.players && game.players[0] && isSocketAlive(game.players[0])),
             player1Nickname: game.hostNickname || null,
             player2Nickname: game.opponentNickname || null,
+            player1Ready: !!game.player1Ready,
+            player2Ready: !!game.player2Ready,
             status: game.status
         };
         if (specificSocket) specificSocket.emit('opponent-status', statusData);
@@ -331,12 +594,82 @@ function markDisconnected(gameCode, socketId) {
     game[which].connected = false;
     game[which].ready = false;
     game[which].tokenLocked = true;
+    if (which === 'p1') cancelLobbyInvitations(gameCode);
     syncLegacy(game);
 
     console.log(`[LOBBY] ${which} offline w ${gameCode} (status=${game.status}) – token ważny 20s`);
     scheduleTokenExpiry(gameCode, which);
     scheduleSlotRelease(gameCode, which);
     broadcastStatus(gameCode);
+}
+
+function getSessionToken(cookieHeader) {
+    for (const part of String(cookieHeader || '').split(';')) {
+        const separator = part.indexOf('=');
+        if (separator < 0 || part.slice(0, separator).trim() !== 'gwent_account_session') continue;
+        try {
+            return decodeURIComponent(part.slice(separator + 1).trim());
+        } catch (_) {
+            return null;
+        }
+    }
+    return null;
+}
+
+function isOpenHostLobby(gameCode, hostSocketId) {
+    const game = games[gameCode];
+    return Boolean(game && game.status === 'open' && game.p1 &&
+        game.p1.socketId === hostSocketId && game.p1.connected &&
+        isSocketAlive(hostSocketId) && !game.p2);
+}
+
+function removeGameInvitation(invitationId, reason) {
+    const invitation = gameInvitations.get(invitationId);
+    if (!invitation) return;
+    clearTimeout(invitation.timer);
+    gameInvitations.delete(invitationId);
+    const recipient = io.sockets.sockets.get(invitation.recipientSocketId);
+    if (recipient) recipient.emit('game-invite-cancelled', { id: invitationId, reason: reason || '' });
+}
+
+function cancelLobbyInvitations(gameCode) {
+    for (const [invitationId, invitation] of gameInvitations) {
+        if (invitation.gameCode === gameCode) {
+            removeGameInvitation(invitationId, 'lobby-closed');
+        }
+    }
+}
+
+async function notifyFriendsOfPresence(accountId, online) {
+    const result = await getPool().query(
+        `SELECT CASE WHEN requester_id = $1 THEN recipient_id ELSE requester_id END AS friend_id
+         FROM account_friend_requests
+         WHERE status = 'accepted' AND (requester_id = $1 OR recipient_id = $1)`,
+        [accountId]
+    );
+    for (const row of result.rows) {
+        const friendSockets = accountSockets.get(String(row.friend_id));
+        if (!friendSockets) continue;
+        friendSockets.forEach(friendSocketId => {
+            const friendSocket = io.sockets.sockets.get(friendSocketId);
+            if (friendSocket) friendSocket.emit('friend-presence', { userId: String(accountId), online });
+        });
+    }
+}
+
+function clearSocketAccount(socket) {
+    const account = socket.data.account;
+    if (!account) return;
+    socket.data.account = null;
+    const accountSocketIds = accountSockets.get(account.id);
+    if (!accountSocketIds) return;
+    accountSocketIds.delete(socket.id);
+    if (!accountSocketIds.size) {
+        accountSockets.delete(account.id);
+        notifyFriendsOfPresence(account.id, false).catch(error => {
+            console.error('[ACCOUNT] Nie udało się rozgłosić rozłączenia:', error);
+        });
+    }
 }
 
 function scheduleTestCleanup() {
@@ -362,11 +695,167 @@ function scheduleTestCleanup() {
 // ========== SOCKET.IO ==========
 
 io.on('connection', (socket) => {
+    connectedSiteClients.add(socket.id);
+    notifyAlertBot({
+        type: 'site-clients',
+        count: connectedSiteClients.size,
+        sample: true
+    });
     const handshakeNickname = socket.handshake.auth && socket.handshake.auth.nickname;
     socket.data.nickname = typeof handshakeNickname === 'string'
         ? handshakeNickname.trim().slice(0, 24)
         : '';
     console.log(`[CONN] Nowy użytkownik połączony: ${socketLabel(socket)}`);
+
+    socket.data.accountPromise = getAccountBySessionToken(
+        getSessionToken(socket.handshake.headers.cookie)
+    ).then(async account => {
+        if (!account || !socket.connected) return null;
+        const accountId = String(account.id);
+        socket.data.account = { id: accountId, nickname: account.nickname };
+        let accountSocketIds = accountSockets.get(accountId);
+        if (!accountSocketIds) {
+            accountSocketIds = new Set();
+            accountSockets.set(accountId, accountSocketIds);
+        }
+        accountSocketIds.add(socket.id);
+        try {
+            await notifyFriendsOfPresence(accountId, true);
+        } catch (error) {
+            console.error('[ACCOUNT] Nie udało się rozgłosić obecności:', error);
+        }
+        return socket.data.account;
+    }).catch(error => {
+        console.error('[ACCOUNT] Nie udało się uwierzytelnić połączenia Socket.IO:', error);
+        socket.emit('account-feature-error');
+        return null;
+    });
+
+    socket.on('watch-friends', async () => {
+        await socket.data.accountPromise;
+        const account = socket.data.account;
+        if (!account) return;
+        try {
+            const result = await getPool().query(
+                `SELECT CASE WHEN requester_id = $1 THEN recipient_id ELSE requester_id END AS friend_id
+                 FROM account_friend_requests
+                 WHERE status = 'accepted' AND (requester_id = $1 OR recipient_id = $1)`,
+                [account.id]
+            );
+            socket.emit('friend-presence-list', {
+                userIds: result.rows
+                    .map(row => String(row.friend_id))
+                    .filter(friendId => accountSockets.has(friendId))
+            });
+            await notifyFriendsOfPresence(account.id, true);
+        } catch (error) {
+            console.error('[ACCOUNT] Nie udało się pobrać obecności znajomych:', error);
+            socket.emit('account-feature-error');
+        }
+    });
+
+    socket.on('account-logout', () => {
+        clearSocketAccount(socket);
+        for (const [invitationId, invitation] of gameInvitations) {
+            if (invitation.recipientSocketId === socket.id) {
+                removeGameInvitation(invitationId, 'connection-closed');
+            }
+        }
+    });
+
+    socket.on('send-game-invite', async data => {
+        await socket.data.accountPromise;
+        const account = socket.data.account;
+        if (!account) {
+            socket.emit('game-invite-error', 'login-required');
+            return;
+        }
+        const recipientId = String(data && data.userId || '');
+        if (!/^\d{1,19}$/.test(recipientId) || recipientId === account.id) {
+            socket.emit('game-invite-error', 'invalid-player');
+            return;
+        }
+        const game = Object.values(games).find(candidate =>
+            candidate.p1 && candidate.p1.socketId === socket.id
+        );
+        if (!game || !isOpenHostLobby(game.code, socket.id)) {
+            socket.emit('game-invite-error', 'lobby-unavailable');
+            return;
+        }
+
+        try {
+            const friendship = await getPool().query(
+                `SELECT 1 FROM account_friend_requests
+                 WHERE status = 'accepted'
+                   AND ((requester_id = $1 AND recipient_id = $2)
+                     OR (requester_id = $2 AND recipient_id = $1))`,
+                [account.id, recipientId]
+            );
+            if (!friendship.rowCount) {
+                socket.emit('game-invite-error', 'not-friends');
+                return;
+            }
+            if (socket.data.account !== account || !isOpenHostLobby(game.code, socket.id)) {
+                socket.emit('game-invite-error', 'lobby-unavailable');
+                return;
+            }
+            const recipientSocketIds = accountSockets.get(recipientId);
+            const recipientSocketId = recipientSocketIds &&
+                Array.from(recipientSocketIds).find(id => isSocketAlive(id));
+            if (!recipientSocketId) {
+                socket.emit('game-invite-error', 'player-offline');
+                return;
+            }
+
+            const invitationId = crypto.randomUUID();
+            const invitation = {
+                gameCode: game.code,
+                recipientSocketId,
+                recipientAccountId: recipientId,
+                senderAccountId: account.id,
+                senderSocketId: socket.id,
+                senderNickname: account.nickname,
+                timer: null
+            };
+            invitation.timer = setTimeout(() => removeGameInvitation(invitationId, 'expired'), 15000);
+            gameInvitations.set(invitationId, invitation);
+            io.to(recipientSocketId).emit('game-invite', {
+                id: invitationId,
+                senderId: account.id,
+                senderNickname: account.nickname,
+                expiresAt: Date.now() + 15000
+            });
+            socket.emit('game-invite-sent', { nickname: account.nickname });
+        } catch (error) {
+            console.error('[FRIENDS] Nie udało się wysłać zaproszenia do gry:', error);
+            socket.emit('game-invite-error', 'server-error');
+        }
+    });
+
+    socket.on('respond-game-invite', async data => {
+        await socket.data.accountPromise;
+        const account = socket.data.account;
+        const invitationId = String(data && data.id || '');
+        const invitation = gameInvitations.get(invitationId);
+        if (!account || !invitation ||
+            invitation.recipientAccountId !== account.id ||
+            invitation.recipientSocketId !== socket.id) return;
+
+        const accepted = Boolean(data && data.accept);
+        if (accepted && !isOpenHostLobby(invitation.gameCode, invitation.senderSocketId)) {
+            removeGameInvitation(invitationId, 'lobby-closed');
+            return;
+        }
+        removeGameInvitation(invitationId, 'answered');
+        if (accepted) {
+            socket.emit('game-invite-accepted', { gameCode: invitation.gameCode });
+            const sender = io.sockets.sockets.get(invitation.senderSocketId);
+            if (sender) sender.emit('game-invite-response', { accepted: true });
+        } else {
+            const sender = io.sockets.sockets.get(invitation.senderSocketId);
+            if (sender) sender.emit('game-invite-response', { accepted: false });
+        }
+    });
 
     socket.on('create-game', () => {
         let gameCode;
@@ -445,6 +934,7 @@ io.on('connection', (socket) => {
             token: assigned.token
         });
 
+        if (assigned.role === 'p2') cancelLobbyInvitations(gameCode);
         if (assigned.role === 'p2' && game.p1) {
             io.to(game.p1.socketId).emit('opponent-joined', { opponentId: socket.id });
         }
@@ -753,6 +1243,7 @@ io.on('connection', (socket) => {
             const game = games[gameCode];
             if (!game || !game.p1 || game.p1.socketId !== socket.id) continue;
 
+            cancelLobbyInvitations(gameCode);
             if (game.p2 && game.p2.socketId) {
                 io.to(game.p2.socketId).emit('opponent-left', 'Host zamknął lobby.');
             }
@@ -790,7 +1281,20 @@ io.on('connection', (socket) => {
     });
 
     socket.on('disconnect', (reason) => {
+        connectedSiteClients.delete(socket.id);
+        notifyAlertBot({
+            type: 'site-clients',
+            count: connectedSiteClients.size,
+            sample: false
+        });
         console.log(`[CONN] Rozłączony: ${socketLabel(socket)}, powód: ${reason}`);
+
+        clearSocketAccount(socket);
+        for (const [invitationId, invitation] of gameInvitations) {
+            if (invitation.recipientSocketId === socket.id || invitation.senderSocketId === socket.id) {
+                removeGameInvitation(invitationId, 'connection-closed');
+            }
+        }
 
         for (const gameCode of Object.keys(games)) {
             if (gameCode === 'TEST') {
@@ -818,6 +1322,50 @@ process.stdin.on('data', (data) => {
 });
 
 const port = Number(process.env.PORT) || 3000;
+
+function notifyAlertBot(message) {
+    if (!alertBotProcess || !alertBotProcess.connected) return;
+    alertBotProcess.send(message, error => {
+        if (error) console.error('[ALERT BOT] Nie udało się przekazać stanu połączeń.', error);
+    });
+}
+
+function startAlertBot() {
+    const botDirectory = path.join(__dirname, 'bot-gwint-strona');
+    const botScript = path.join(botDirectory, 'bot.js');
+    const botEnvironment = { ...process.env };
+    if (!botEnvironment.DISCORD_BOT_TOKEN) delete botEnvironment.DISCORD_BOT_TOKEN;
+    if (!botEnvironment.DISCORD_ALERT_SECRET) delete botEnvironment.DISCORD_ALERT_SECRET;
+    botEnvironment.ALERT_API_URL = process.env.ALERT_API_URL ||
+        `http://127.0.0.1:${port}/api/alerts`;
+
+    alertBotProcess = spawn(process.execPath, [botScript], {
+        cwd: botDirectory,
+        env: botEnvironment,
+        stdio: ['inherit', 'inherit', 'inherit', 'ipc']
+    });
+    alertBotProcess.on('spawn', () => {
+        notifyAlertBot({
+            type: 'site-clients',
+            count: connectedSiteClients.size,
+            sample: connectedSiteClients.size > 0
+        });
+    });
+    alertBotProcess.on('error', error => {
+        console.error('[ALERT BOT] Nie udało się uruchomić procesu bota.', error);
+    });
+    alertBotProcess.on('exit', code => {
+        alertBotProcess = null;
+        if (code !== 0) {
+            console.error(`[ALERT BOT] Proces bota zakończył się kodem ${code}.`);
+        }
+    });
+}
+
+process.once('exit', () => {
+    if (alertBotProcess) alertBotProcess.kill();
+});
+
 async function startServer() {
     if (process.env.DATABASE_URL) {
         await initializeAccountsDatabase();
@@ -826,6 +1374,7 @@ async function startServer() {
 
     server.listen(port, '0.0.0.0', () => {
         console.log(`Serwer działa na porcie ${port}`);
+        startAlertBot();
     });
 }
 

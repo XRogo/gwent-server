@@ -3,8 +3,16 @@
     const DECK_META_KEY = 'gwent_deck_updated_at_v1';
     const FACTIONS = ['1', '2', '3', '4', '5'];
 
+    const CHARACTER_NAMES = [
+        'Geralt', 'Yennefer', 'Ciri', 'Triss', 'Jaskier', 'Zoltan', 'Vesemir',
+        'Lambert', 'Eskel', 'Foltest', 'Emhyr', 'Fringilla', 'Meve', 'Eredin',
+        'Regis', 'Yarpen', 'Keira', 'Letho', 'Roche', 'Ves', 'Iorveth',
+        'Radovid', 'Dettlaff', 'Barnabo', 'Baron', 'Milva'
+    ];
+
     function randomNickname() {
-        return 'Ciri ' + String(Math.floor(10000 + Math.random() * 90000));
+        const name = CHARACTER_NAMES[Math.floor(Math.random() * CHARACTER_NAMES.length)];
+        return name + String(Math.floor(1000 + Math.random() * 9000));
     }
 
     function getLocalProfile() {

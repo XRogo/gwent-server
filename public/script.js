@@ -328,10 +328,39 @@ function selectGameMode(index) {
     document.getElementById('modePreviewText').textContent = t(mode.opis);
 
     const imgElement = document.getElementById('modePreviewImg');
+    const videoElement = document.getElementById('modePreviewVideo');
     if (mode.obraz) {
-        imgElement.src = `assets/${mode.obraz}`;
+        const normalized = mode.obraz.replace(/^public\//, '').replace(/^\/+/, '');
+        const mediaSrc = `/${normalized.includes('/') ? normalized : `assets/${normalized}`}`;
+        if (/\.mp4(?:$|[?#])/i.test(mediaSrc)) {
+            imgElement.hidden = true;
+            videoElement.hidden = false;
+            videoElement.onerror = () => {
+                videoElement.onerror = null;
+                videoElement.pause();
+                videoElement.hidden = true;
+                imgElement.src = '/asset/tryby/tymczasem.webp';
+                imgElement.hidden = false;
+            };
+            videoElement.src = mediaSrc;
+            videoElement.load();
+        } else {
+            videoElement.onerror = null;
+            videoElement.pause();
+            videoElement.removeAttribute('src');
+            videoElement.load();
+            videoElement.hidden = true;
+            imgElement.src = mediaSrc;
+            imgElement.hidden = false;
+        }
     } else {
+        videoElement.onerror = null;
+        videoElement.pause();
+        videoElement.removeAttribute('src');
+        videoElement.load();
+        videoElement.hidden = true;
         imgElement.src = 'assets/work in prognres.png';
+        imgElement.hidden = false;
     }
 
     const conceptOverlay = document.getElementById('conceptOverlay');
