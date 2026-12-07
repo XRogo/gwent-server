@@ -123,7 +123,7 @@ async function getAccount(req) {
 async function getAccountBySessionToken(token) {
     if (typeof token !== 'string' || !token) return null;
     const result = await getPool().query(
-        `SELECT a.id, a.nickname, a.avatar, a.decks_json
+        `SELECT a.id, a.nickname, a.avatar, a.decks_json, a.hide_avatar
          FROM account_sessions s
          JOIN accounts a ON a.id = s.account_id
          WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
@@ -170,6 +170,7 @@ async function initializeAccountsDatabase() {
             provider_id TEXT NOT NULL,
             nickname VARCHAR(32) NOT NULL,
             avatar TEXT,
+            hide_avatar BOOLEAN NOT NULL DEFAULT false,
             decks_json JSONB NOT NULL DEFAULT '{}'::jsonb,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -198,6 +199,9 @@ async function initializeAccountsDatabase() {
 
         CREATE INDEX IF NOT EXISTS account_sessions_expires_at_idx
             ON account_sessions (expires_at);
+
+        ALTER TABLE accounts
+            ADD COLUMN IF NOT EXISTS hide_avatar BOOLEAN NOT NULL DEFAULT false;
     `);
 }
 
@@ -208,7 +212,7 @@ function registerAccountRoutes(app, notifyAccount = () => {}) {
 
     app.get('/auth/discord', (req, res) => {
         if (!isConfigured()) {
-            return res.redirect('/beta_wejsciowa.html?account=unavailable');
+            return res.redirect('/?account=unavailable');
         }
 
         const state = crypto.randomBytes(32).toString('hex');
@@ -230,14 +234,14 @@ function registerAccountRoutes(app, notifyAccount = () => {}) {
         clearCookie(res, OAUTH_STATE_COOKIE);
 
         if (req.query.error || !req.query.code || !expectedState || typeof req.query.state !== 'string') {
-            return res.redirect('/beta_wejsciowa.html?account=login-error');
+            return res.redirect('/?account=login-error');
         }
 
         const providedState = req.query.state;
         const expected = Buffer.from(expectedState);
         const provided = Buffer.from(providedState);
         if (expected.length !== provided.length || !crypto.timingSafeEqual(expected, provided)) {
-            return res.redirect('/beta_wejsciowa.html?account=login-error');
+            return res.redirect('/?account=login-error');
         }
 
         try {
@@ -286,7 +290,7 @@ function registerAccountRoutes(app, notifyAccount = () => {}) {
                 [hashToken(sessionToken), accountResult.rows[0].id]
             );
             setCookie(res, SESSION_COOKIE, sessionToken, SESSION_TTL_SECONDS);
-            res.redirect('/beta_wejsciowa.html?account=connected');
+            res.redirect('/?account=connected');
         } catch (error) {
             handleError(res, '/auth/discord/callback', error);
         }
@@ -302,6 +306,7 @@ function registerAccountRoutes(app, notifyAccount = () => {}) {
             res.json({
                 nickname: account.nickname,
                 avatar: account.avatar,
+                hideAvatar: account.hide_avatar,
                 decks: account.decks_json || {}
             });
         } catch (error) {
@@ -311,7 +316,9 @@ function registerAccountRoutes(app, notifyAccount = () => {}) {
 
     app.get('/api/friends', requireAccount(async (req, res) => {
         const result = await getPool().query(
-            `SELECT a.id, a.nickname, a.avatar, r.status,
+            `SELECT a.id, a.nickname,
+                    CASE WHEN a.hide_avatar THEN NULL ELSE a.avatar END AS avatar,
+                    r.status,
                     (r.requester_id = $1) AS outgoing
              FROM account_friend_requests r
              JOIN accounts a ON a.id = CASE
@@ -340,7 +347,8 @@ function registerAccountRoutes(app, notifyAccount = () => {}) {
             return res.status(400).json({ error: 'Wpisz co najmniej 2 znaki nicku.' });
         }
         const result = await getPool().query(
-            `SELECT a.id, a.nickname, a.avatar
+            `SELECT a.id, a.nickname,
+                    CASE WHEN a.hide_avatar THEN NULL ELSE a.avatar END AS avatar
              FROM accounts a
              WHERE a.id <> $1 AND strpos(lower(a.nickname), lower($2)) > 0
                AND NOT EXISTS (
@@ -408,7 +416,10 @@ function registerAccountRoutes(app, notifyAccount = () => {}) {
                 [req.account.id, targetId]
             );
             await client.query('COMMIT');
-            notifyAccount(targetId, 'friend-request-received', { nickname: req.account.nickname });
+            notifyAccount(targetId, 'friend-request-received', {
+                userId: String(req.account.id),
+                nickname: req.account.nickname
+            });
             res.status(201).json({ status: 'pending' });
         } catch (error) {
             await client.query('ROLLBACK');
@@ -456,21 +467,53 @@ function registerAccountRoutes(app, notifyAccount = () => {}) {
     }));
 
     app.patch('/api/me', sameOrigin, requireAccount(async (req, res) => {
-        const nickname = typeof (req.body && req.body.nickname) === 'string'
-            ? req.body.nickname.trim()
-            : '';
-        if (!nickname || nickname.length > 24 || /[\u0000-\u001f\u007f]/.test(nickname)) {
+        const body = req.body || {};
+        const hasNickname = Object.prototype.hasOwnProperty.call(body, 'nickname');
+        const hasHideAvatar = Object.prototype.hasOwnProperty.call(body, 'hideAvatar');
+        const nickname = typeof body.nickname === 'string' ? body.nickname.trim() : '';
+        if (hasNickname && (!nickname || nickname.length > 24 || /[\u0000-\u001f\u007f]/.test(nickname))) {
             return res.status(400).json({ error: 'Nick musi mieć od 1 do 24 znaków.' });
         }
+        if (hasHideAvatar && typeof body.hideAvatar !== 'boolean') {
+            return res.status(400).json({ error: 'Nieprawidłowa opcja widoczności awatara.' });
+        }
+        if (!hasNickname && !hasHideAvatar) {
+            return res.status(400).json({ error: 'Brak ustawień do zapisania.' });
+        }
 
+        const updates = [];
+        const values = [];
+        if (hasNickname) {
+            values.push(nickname);
+            updates.push(`nickname = $${values.length}`);
+        }
+        if (hasHideAvatar) {
+            values.push(body.hideAvatar);
+            updates.push(`hide_avatar = $${values.length}`);
+        }
+        values.push(req.account.id);
+
+        let friendRows = [];
+        if (hasHideAvatar) {
+            const friends = await getPool().query(
+                `SELECT CASE WHEN requester_id = $1 THEN recipient_id ELSE requester_id END AS friend_id
+                 FROM account_friend_requests
+                 WHERE status = 'accepted' AND (requester_id = $1 OR recipient_id = $1)`,
+                [req.account.id]
+            );
+            friendRows = friends.rows;
+        }
         const result = await getPool().query(
-            `UPDATE accounts SET nickname = $1, updated_at = NOW()
-             WHERE id = $2 RETURNING nickname, avatar, decks_json`,
-            [nickname, req.account.id]
+            `UPDATE accounts SET ${updates.join(', ')}, updated_at = NOW()
+             WHERE id = $${values.length}
+             RETURNING nickname, avatar, hide_avatar, decks_json`,
+            values
         );
+        friendRows.forEach(row => notifyAccount(row.friend_id, 'friend-profile-updated'));
         res.json({
             nickname: result.rows[0].nickname,
             avatar: result.rows[0].avatar,
+            hideAvatar: result.rows[0].hide_avatar,
             decks: result.rows[0].decks_json || {}
         });
     }));

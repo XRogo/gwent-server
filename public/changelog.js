@@ -19,11 +19,15 @@ const wersja = [
 
      {
         version0: "3.1",
-        data: ".12.2026",
+        data: "07.12.2026",
         zmiany: {
-            line1: '',
-            line2: '',
-        }
+            line1: 'Wprowadziłem nowy wygląd lobby',
+            line2: 'Dodałem możliwość zapraszania znajomych',
+            line3: 'dodałem podwaliny pod modyfikatory do trybu',
+            line4: "dodałem możliwość reportowania bugów",
+            line5: "dodałem ustawienia - narazie podstawy (strimer mode jeszcze nic nie robi)"
+        },
+        image: "/asset/aktualizacja_grafiki/3.1.webp"
      }, 
      {
         version0: "3.02",

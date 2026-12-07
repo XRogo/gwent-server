@@ -594,7 +594,10 @@ function markDisconnected(gameCode, socketId) {
     game[which].connected = false;
     game[which].ready = false;
     game[which].tokenLocked = true;
-    if (which === 'p1') cancelLobbyInvitations(gameCode);
+    if (which === 'p1') {
+        cancelLobbyInvitations(gameCode);
+        clearInviteReservation(game);
+    }
     syncLegacy(game);
 
     console.log(`[LOBBY] ${which} offline w ${gameCode} (status=${game.status}) – token ważny 20s`);
@@ -620,7 +623,13 @@ function isOpenHostLobby(gameCode, hostSocketId) {
     const game = games[gameCode];
     return Boolean(game && game.status === 'open' && game.p1 &&
         game.p1.socketId === hostSocketId && game.p1.connected &&
-        isSocketAlive(hostSocketId) && !game.p2);
+        isSocketAlive(hostSocketId) && !game.p2 && !game.inviteReservation);
+}
+
+function clearInviteReservation(game) {
+    if (!game || !game.inviteReservation) return;
+    clearTimeout(game.inviteReservation.timer);
+    game.inviteReservation = null;
 }
 
 function removeGameInvitation(invitationId, reason) {
@@ -628,19 +637,48 @@ function removeGameInvitation(invitationId, reason) {
     if (!invitation) return;
     clearTimeout(invitation.timer);
     gameInvitations.delete(invitationId);
-    const recipient = io.sockets.sockets.get(invitation.recipientSocketId);
-    if (recipient) recipient.emit('game-invite-cancelled', { id: invitationId, reason: reason || '' });
+    const recipientSockets = accountSockets.get(invitation.recipientAccountId);
+    if (recipientSockets) {
+        recipientSockets.forEach(socketId => {
+            const recipient = io.sockets.sockets.get(socketId);
+            if (recipient) recipient.emit('game-invite-cancelled', { id: invitationId, reason: reason || '' });
+        });
+    }
 }
 
-function cancelLobbyInvitations(gameCode) {
+function cancelLobbyInvitations(gameCode, reason = 'lobby-closed') {
     for (const [invitationId, invitation] of gameInvitations) {
         if (invitation.gameCode === gameCode) {
-            removeGameInvitation(invitationId, 'lobby-closed');
+            removeGameInvitation(invitationId, reason);
         }
     }
 }
 
-async function notifyFriendsOfPresence(accountId, online) {
+function getAccountActivity(accountId) {
+    const socketIds = accountSockets.get(String(accountId));
+    if (!socketIds || !socketIds.size) return null;
+    let activeInLobby = false;
+    for (const socketId of socketIds) {
+        const accountSocket = io.sockets.sockets.get(socketId);
+        if (!accountSocket || !accountSocket.connected) continue;
+        if (accountSocket.data.activity === 'game') return 'game';
+        if (accountSocket.data.activity === 'lobby') activeInLobby = true;
+    }
+    return activeInLobby ? 'lobby' : null;
+}
+
+function notifyAccountActivity(accountId) {
+    const socketIds = accountSockets.get(String(accountId));
+    if (!socketIds) return;
+    const status = getAccountActivity(accountId);
+    socketIds.forEach(socketId => {
+        const accountSocket = io.sockets.sockets.get(socketId);
+        if (accountSocket) accountSocket.emit('account-activity', { status });
+    });
+}
+
+async function notifyFriendsOfPresence(accountId) {
+    const activity = getAccountActivity(accountId);
     const result = await getPool().query(
         `SELECT CASE WHEN requester_id = $1 THEN recipient_id ELSE requester_id END AS friend_id
          FROM account_friend_requests
@@ -652,7 +690,13 @@ async function notifyFriendsOfPresence(accountId, online) {
         if (!friendSockets) continue;
         friendSockets.forEach(friendSocketId => {
             const friendSocket = io.sockets.sockets.get(friendSocketId);
-            if (friendSocket) friendSocket.emit('friend-presence', { userId: String(accountId), online });
+            if (friendSocket) {
+                friendSocket.emit('friend-presence', {
+                    userId: String(accountId),
+                    online: activity !== null,
+                    status: activity
+                });
+            }
         });
     }
 }
@@ -666,10 +710,11 @@ function clearSocketAccount(socket) {
     accountSocketIds.delete(socket.id);
     if (!accountSocketIds.size) {
         accountSockets.delete(account.id);
-        notifyFriendsOfPresence(account.id, false).catch(error => {
-            console.error('[ACCOUNT] Nie udało się rozgłosić rozłączenia:', error);
-        });
     }
+    notifyAccountActivity(account.id);
+    notifyFriendsOfPresence(account.id).catch(error => {
+        console.error('[ACCOUNT] Nie udało się rozgłosić rozłączenia:', error);
+    });
 }
 
 function scheduleTestCleanup() {
@@ -713,14 +758,16 @@ io.on('connection', (socket) => {
         if (!account || !socket.connected) return null;
         const accountId = String(account.id);
         socket.data.account = { id: accountId, nickname: account.nickname };
+        socket.data.activity = 'lobby';
         let accountSocketIds = accountSockets.get(accountId);
         if (!accountSocketIds) {
             accountSocketIds = new Set();
             accountSockets.set(accountId, accountSocketIds);
         }
         accountSocketIds.add(socket.id);
+        notifyAccountActivity(accountId);
         try {
-            await notifyFriendsOfPresence(accountId, true);
+            await notifyFriendsOfPresence(accountId);
         } catch (error) {
             console.error('[ACCOUNT] Nie udało się rozgłosić obecności:', error);
         }
@@ -736,6 +783,7 @@ io.on('connection', (socket) => {
         const account = socket.data.account;
         if (!account) return;
         try {
+            socket.emit('account-activity', { status: getAccountActivity(account.id) });
             const result = await getPool().query(
                 `SELECT CASE WHEN requester_id = $1 THEN recipient_id ELSE requester_id END AS friend_id
                  FROM account_friend_requests
@@ -743,24 +791,55 @@ io.on('connection', (socket) => {
                 [account.id]
             );
             socket.emit('friend-presence-list', {
-                userIds: result.rows
-                    .map(row => String(row.friend_id))
-                    .filter(friendId => accountSockets.has(friendId))
+                users: result.rows.map(row => {
+                    const userId = String(row.friend_id);
+                    return { userId, status: getAccountActivity(userId) };
+                }).filter(user => user.status)
             });
-            await notifyFriendsOfPresence(account.id, true);
+            socket.emit('game-invites-list', Array.from(gameInvitations.entries())
+                .filter(([, invitation]) =>
+                    invitation.recipientAccountId === account.id &&
+                    isOpenHostLobby(invitation.gameCode, invitation.senderSocketId)
+                )
+                .map(([id, invitation]) => ({
+                    id,
+                    senderId: invitation.senderAccountId,
+                    senderNickname: invitation.senderNickname,
+                    gameCode: invitation.gameCode
+                })));
+            await notifyFriendsOfPresence(account.id);
         } catch (error) {
             console.error('[ACCOUNT] Nie udało się pobrać obecności znajomych:', error);
             socket.emit('account-feature-error');
         }
     });
 
-    socket.on('account-logout', () => {
-        clearSocketAccount(socket);
-        for (const [invitationId, invitation] of gameInvitations) {
-            if (invitation.recipientSocketId === socket.id) {
-                removeGameInvitation(invitationId, 'connection-closed');
-            }
+    socket.on('set-activity', async data => {
+        await socket.data.accountPromise;
+        const account = socket.data.account;
+        if (!account || !data || !['lobby', 'game'].includes(data.activity)) return;
+        if (socket.data.activity === data.activity) return;
+        socket.data.activity = data.activity;
+        notifyAccountActivity(account.id);
+        try {
+            await notifyFriendsOfPresence(account.id);
+        } catch (error) {
+            console.error('[ACCOUNT] Nie udało się zaktualizować aktywności:', error);
+            socket.emit('account-feature-error');
         }
+    });
+
+    socket.on('account-logout', () => {
+        const accountId = socket.data.account && socket.data.account.id;
+        const accountSocketIds = accountId && accountSockets.get(accountId);
+        if (!accountSocketIds) {
+            clearSocketAccount(socket);
+            return;
+        }
+        Array.from(accountSocketIds).forEach(socketId => {
+            const accountSocket = io.sockets.sockets.get(socketId);
+            if (accountSocket) clearSocketAccount(accountSocket);
+        });
     });
 
     socket.on('send-game-invite', async data => {
@@ -799,10 +878,7 @@ io.on('connection', (socket) => {
                 socket.emit('game-invite-error', 'lobby-unavailable');
                 return;
             }
-            const recipientSocketIds = accountSockets.get(recipientId);
-            const recipientSocketId = recipientSocketIds &&
-                Array.from(recipientSocketIds).find(id => isSocketAlive(id));
-            if (!recipientSocketId) {
+            if (!accountSockets.has(recipientId) || !getAccountActivity(recipientId)) {
                 socket.emit('game-invite-error', 'player-offline');
                 return;
             }
@@ -810,20 +886,20 @@ io.on('connection', (socket) => {
             const invitationId = crypto.randomUUID();
             const invitation = {
                 gameCode: game.code,
-                recipientSocketId,
                 recipientAccountId: recipientId,
                 senderAccountId: account.id,
                 senderSocketId: socket.id,
                 senderNickname: account.nickname,
                 timer: null
             };
-            invitation.timer = setTimeout(() => removeGameInvitation(invitationId, 'expired'), 15000);
             gameInvitations.set(invitationId, invitation);
-            io.to(recipientSocketId).emit('game-invite', {
-                id: invitationId,
-                senderId: account.id,
-                senderNickname: account.nickname,
-                expiresAt: Date.now() + 15000
+            accountSockets.get(recipientId).forEach(recipientSocketId => {
+                io.to(recipientSocketId).emit('game-invite', {
+                    id: invitationId,
+                    senderId: account.id,
+                    senderNickname: account.nickname,
+                    gameCode: game.code
+                });
             });
             socket.emit('game-invite-sent', { nickname: account.nickname });
         } catch (error) {
@@ -838,15 +914,37 @@ io.on('connection', (socket) => {
         const invitationId = String(data && data.id || '');
         const invitation = gameInvitations.get(invitationId);
         if (!account || !invitation ||
-            invitation.recipientAccountId !== account.id ||
-            invitation.recipientSocketId !== socket.id) return;
+            invitation.recipientAccountId !== account.id) return;
 
         const accepted = Boolean(data && data.accept);
-        if (accepted && !isOpenHostLobby(invitation.gameCode, invitation.senderSocketId)) {
-            removeGameInvitation(invitationId, 'lobby-closed');
-            return;
+        if (accepted) {
+            const game = games[invitation.gameCode];
+            if (!game || !game.p1 || game.p1.socketId !== invitation.senderSocketId ||
+                !game.p1.connected || !isSocketAlive(invitation.senderSocketId)) {
+                removeGameInvitation(invitationId, 'lobby-closed');
+                return;
+            }
+            if (game.p2 || (game.inviteReservation &&
+                game.inviteReservation.accountId !== account.id)) {
+                removeGameInvitation(invitationId, 'lobby-occupied');
+                socket.emit('game-invite-error', 'lobby-occupied');
+                return;
+            }
+            if (game.status !== 'open') {
+                removeGameInvitation(invitationId, 'lobby-closed');
+                return;
+            }
+            const reservation = {
+                accountId: account.id,
+                timer: setTimeout(() => {
+                    if (game.inviteReservation === reservation) game.inviteReservation = null;
+                }, 15000)
+            };
+            clearInviteReservation(game);
+            game.inviteReservation = reservation;
         }
         removeGameInvitation(invitationId, 'answered');
+        if (accepted) cancelLobbyInvitations(invitation.gameCode, 'lobby-occupied');
         if (accepted) {
             socket.emit('game-invite-accepted', { gameCode: invitation.gameCode });
             const sender = io.sockets.sockets.get(invitation.senderSocketId);
@@ -909,6 +1007,11 @@ io.on('connection', (socket) => {
             return;
         }
 
+        if (game.inviteReservation &&
+            (!socket.data.account || socket.data.account.id !== game.inviteReservation.accountId)) {
+            socket.emit('join-error', 'Lobby zajęte.');
+            return;
+        }
         refreshConnectionFlags(game);
         if (game.p1 && game.p1.connected && isSocketAlive(game.p1.socketId)
             && game.p2 && game.p2.connected && isSocketAlive(game.p2.socketId)) {
@@ -934,7 +1037,10 @@ io.on('connection', (socket) => {
             token: assigned.token
         });
 
-        if (assigned.role === 'p2') cancelLobbyInvitations(gameCode);
+        if (assigned.role === 'p2') {
+            clearInviteReservation(game);
+            cancelLobbyInvitations(gameCode, 'lobby-occupied');
+        }
         if (assigned.role === 'p2' && game.p1) {
             io.to(game.p1.socketId).emit('opponent-joined', { opponentId: socket.id });
         }
@@ -1244,6 +1350,7 @@ io.on('connection', (socket) => {
             if (!game || !game.p1 || game.p1.socketId !== socket.id) continue;
 
             cancelLobbyInvitations(gameCode);
+            clearInviteReservation(game);
             if (game.p2 && game.p2.socketId) {
                 io.to(game.p2.socketId).emit('opponent-left', 'Host zamknął lobby.');
             }
@@ -1291,7 +1398,7 @@ io.on('connection', (socket) => {
 
         clearSocketAccount(socket);
         for (const [invitationId, invitation] of gameInvitations) {
-            if (invitation.recipientSocketId === socket.id || invitation.senderSocketId === socket.id) {
+            if (invitation.senderSocketId === socket.id) {
                 removeGameInvitation(invitationId, 'connection-closed');
             }
         }

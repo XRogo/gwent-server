@@ -12,6 +12,12 @@ const nick = urlParams.get('nick') || localStorage.getItem('nickname') || (isP1 
         ? io({ auth: { nickname: nick } })
         : null;
 
+    if (socket) {
+        const markInGame = () => socket.emit('set-activity', { activity: 'game' });
+        socket.on('connect', markInGame);
+        if (socket.connected) markInGame();
+    }
+
 function getGameToken(code) {
     try {
         return localStorage.getItem('gwent_token_' + code);
