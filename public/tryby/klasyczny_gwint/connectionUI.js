@@ -31,21 +31,7 @@ const ConnectionUI = {
     },
 
     toggleFS() {
-        const d = document;
-        const e = d.documentElement;
-        const isFS = !!(d.fullscreenElement || d.webkitFullscreenElement || d.mozFullScreenElement || d.msFullscreenElement);
-
-        if (!isFS) {
-            const req = e.requestFullscreen || e.webkitRequestFullscreen || e.mozRequestFullScreen || e.msRequestFullscreen;
-            if (req) {
-                req.call(e).then(() => {
-                    if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
-                }).catch(() => {});
-            }
-        } else {
-            const can = d.exitFullscreen || d.webkitExitFullscreen || d.mozCancelFullScreen || d.msExitFullscreen;
-            if (can) can.call(d);
-        }
+        window.FullscreenControl.toggle();
     },
 
     injectUI() {
@@ -106,20 +92,9 @@ const ConnectionUI = {
         text.style.fontSize = `${isMobile ? '16px' : '24px'}`;
         text.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
 
-        const fBtn = document.createElement('div');
-        fBtn.style.cssText = `width:${isMobile?'20px':'28px'};height:${isMobile?'20px':'28px'};margin-left:10px;cursor:pointer;display:flex;align-items:center;`;
-        const fImg = document.createElement('img');
-        fImg.src = 'assets/powiek.webp';
-        fImg.style.width = '100%';
-        fImg.style.height = '100%';
-        fBtn.onclick = (e) => { e.stopPropagation(); this.toggleFS(); };
-        fBtn.appendChild(fImg);
-        this.fImg = fImg;
-
         statusRow.appendChild(dot);
         statusRow.appendChild(text);
         if (window.GameMusic) statusRow.appendChild(window.GameMusic.createControl(isMobile));
-        statusRow.appendChild(fBtn);
         container.appendChild(oppLabel);
         container.appendChild(statusRow);
         document.body.appendChild(container);
@@ -127,14 +102,6 @@ const ConnectionUI = {
         this.dot = dot;
         this.text = text;
         this.oppLabel = oppLabel;
-
-        const updateIcon = () => {
-            const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
-            if (this.fImg) this.fImg.src = isFS ? 'assets/pomiek.webp' : 'assets/powiek.webp';
-        };
-        document.addEventListener('fullscreenchange', updateIcon);
-        document.addEventListener('webkitfullscreenchange', updateIcon);
-        document.addEventListener('mozfullscreenchange', updateIcon);
 
         this.startConnectionTimer();
     },

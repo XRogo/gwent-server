@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Zagraj w Gwint Online 1v1 ze znajomymi. Stwórz lobby albo dołącz do gry.">
     <meta name="google-site-verification" content="hLf1PX-1fD-PLj-3HAYo-pzLykQeqSmrrMrvrvE-lM8">
-    <meta name="keywords" content="Gwint, Gwint Online, Gwint 1v1, Wiedźmin 3, Witcher 3, gra karciana, Gwent, Gwent online">
+    <meta name="keywords" content="Gwint, Gwint Online, Gwint 1v1, Wiedźmin 3, Witcher 3, gra karciana, Gwent, Gwent online, Classic gwent, klasyczny gwint">
     <meta property="og:title" content="Gwint Online (Fan project)">
     <meta property="og:description" content="Zagraj w Gwint Online 1v1 ze znajomymi. Stwórz lobby albo dołącz do gry.">
     <meta property="og:type" content="website">
@@ -392,11 +392,15 @@
             <p data-locale="orientation.message">Gra działa poprawnie na poziomych monitorach, a nie pionowych. Na telefonie obróć ekran poziomo.</p>
         </div>
     </div>
+    <button type="button" id="fullscreenButton" class="fullscreen-btn" aria-label="Włącz pełny ekran">
+        <img src="/asset/full_scren_on.webp" alt="">
+    </button>
     <audio id="lobbyMusic" preload="none" loop></audio>
     <script src="/socket.io/socket.io.js"></script>
     <script src="changelog.js"></script>
     <script src="accountSync.js"></script>
     <script src="tryby.js"></script>
+    <script src="fullscreen.js"></script>
     <script src="wejsciowa.js"></script>
 </body>
 </html>
