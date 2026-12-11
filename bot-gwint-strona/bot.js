@@ -125,7 +125,6 @@ async function syncAlert() {
     if (pollInProgress) return;
     pollInProgress = true;
     try {
-        console.log('[ALERT BOT] Próbkuję kanał alertów.');
         const channel = await client.channels.fetch(channelId);
         if (!channel || !channel.isTextBased() || !channel.messages) {
             throw new Error('Skonfigurowany kanał nie jest dostępny jako kanał tekstowy.');
