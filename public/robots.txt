@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+Disallow: /api/
+Disallow: /auth/
+Disallow: /tryby/klasyczny_gwint/game.html
+
+Sitemap: https://gwent-1vs1.uk/sitemap.xml
