@@ -311,7 +311,17 @@ function sendLocalizedIndex(req, res) {
 }
 
 app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+    let html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    const [title, description, ogLocale] = localizedSeo.pl;
+    html = html
+        .replace(/(<meta name="description"[^>]*content=")[^"]*("[^>]*>)/, `$1${description}$2`)
+        .replace(/(<meta property="og:title"[^>]*content=")[^"]*("[^>]*>)/, `$1${title}$2`)
+        .replace(/(<meta property="og:description"[^>]*content=")[^"]*("[^>]*>)/, `$1${description}$2`)
+        .replace(/(<meta property="og:locale"[^>]*content=")[^"]*("[^>]*>)/, `$1${ogLocale}$2`)
+        .replace(/(<meta property="og:url"[^>]*content=")[^"]*("[^>]*>)/, `$1https://gwent-1vs1.uk/pl$2`)
+        .replace(/(<link rel="canonical"[^>]*href=")[^"]*("[^>]*>)/, `$1https://gwent-1vs1.uk/pl$2`)
+        .replace(/<title[^>]*>[^<]*<\/title>/, `<title>${title}</title>`);
+    res.type('html').send(html);
 });
 
 app.get('/:lang(pl|en|es|de|fr|it|cz|ru|ua|br)', sendLocalizedIndex);
