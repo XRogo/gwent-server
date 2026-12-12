@@ -1,0 +1,28 @@
+{
+"title.web": "Gwent Menu - Informacje",
+
+"title.me": "Ostatnia aktualizacja",
+"sub.title.me1": "Ogólnie robię tę stronę dla zabawy i jeśli zdarzają się błędy, to sorry, nie umiem programować. Od strony programowania robił: Grok, Copilot, Gemini, GPT i Claude; ja zajmuję się grafikami i prostym programowaniem (uczę się). Poświęciłem na całość już grubo ponad 2000 godzin, a prace zacząłem w kwietniu 2025.",
+"sub.title.me2": "Główny ogarniacz wszystkiego: XRogo",
+"sub.title.me3": "Wyrywkowy grafik: Daneyi",
+"sub.title.me4": "Dziękuję każdemu, kto zgłasza błędy.",
+"sub.title.me5": "Rozpiska assetów:",
+"sub.title.me6": "Fonty:",
+"sub.title.me7": "Logo w menu pochodzi z gry Gwint.",
+"sub.title.me8": "Większość assetów została bezpośrednio wyciągnięta z gry Wiedźmin 3.",
+"sub.title.me9": "Pozostałe grafiki, które nie pochodzą z gry robiłem sam (bądź Daneyi).",
+
+"title.dis": "Informacja prawna",
+"sub.title.dis1": "Ta strona i dostępna na niej gra to <strong>nieoficjalny, fanowski projekt</strong> stworzony wyłącznie w celach hobbystycznych.",
+"sub.title.dis2": "Gra wykorzystuje <strong>oryginalne assety</strong> (grafiki, karty, dźwięki itp.) z gry <em>The Witcher 3: Wild Hunt</em> (Gwint), które są wyłączną własnością <strong>CD PROJEKT RED</strong>. Część assetów (ikony, tła, elementy interfejsu itp.) została stworzona samodzielnie przez autora projektu.",
+"sub.title.dis3": "W klasycznej wersji gra odtwarza mechanikę Gwinta z <em>The Witcher 3</em>. W wariantach dodatkowych (np. 1v1v1v1, mix kart) jedynie ogólna mechanika karciana jest inspirowana oryginalnym Gwintem – reszta reguł, balansu i rozgrywki jest autorska.",
+"sub.title.dis4": "Projekt <strong>nie jest zatwierdzony</strong> ani powiązany z CD PROJEKT RED. Nie zastępuje oficjalnego <em>Gwent: The Witcher Card Game</em>.",
+"sub.title.dis5": "Strona jest w większości <strong>niekomercyjna</strong>. Ewentualne przychody pochodzą wyłącznie z nieinwazyjnych reklam umieszczonych z boku ekranu i służą jedynie pokryciu kosztów utrzymania serwera (ok. 30–40 zł miesięcznie). Nie ma żadnych paywalli, mikrotransakcji ani wymogu płatności za grę. (obecnie opłacam tylko domenę; strona nie generuje żadnych przychodów)",
+"sub.title.dis6": "Jeśli CD PROJEKT RED lub inny uprawniony podmiot uzna, że projekt narusza ich prawa własności intelektualnej, jestem gotów natychmiast usunąć lub odpowiednio zmodyfikować stronę na ich żądanie.",
+"sub.title.dis7": "Korzystanie ze strony odbywa się na własne ryzyko.",
+
+"Last": "© CD PROJEKT RED. The Witcher®, Gwint i wszystkie powiązane znaki towarowe oraz materiały są własnością CD PROJEKT RED. Wszelkie prawa zastrzeżone.",
+
+"Back": "Powrót",
+"link": "LINK"
+}

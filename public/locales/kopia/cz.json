@@ -1,0 +1,19 @@
+{
+  "bplay": "HRÁT",
+  "bsetings": "NASTAVENÍ",
+  "binfo": "INFO",
+  "site.title": "Klasický Gwint 1 proti 1 s kamarádem",
+  "site.description": "Hrajte klasický Gwint (nebo s modifikátory), identický jako ve Witcher 3: Wild Hunt, s kamarádem. Vytvořte lobby a hrajte",
+  "game.name": "Gwint",
+  "menu.main": "Hlavní menu",
+  "lobby.ready": "PŘIPRAVEN",
+  "lobby.leave": "OPUSTIT LOBBY",
+  "lobby.waiting": "ČEKÁNÍ...",
+  "settings.title": "Nastavení",
+  "settings.general": "Obecné",
+  "settings.sound": "Zvuk",
+  "settings.cookies": "Cookies",
+  "cookie.accept": "PŘIJMOUT",
+  "cookie.reject": "ODMÍTNOUT",
+  "common.close": "Zavřít"
+}

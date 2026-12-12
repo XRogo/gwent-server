@@ -3,16 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Zagraj w Gwint Online 1v1 ze znajomymi. Stwórz lobby albo dołącz do gry.">
+    <meta name="description" id="metaDescription" content="Zagraj w klasycznego gwinta (lub z modyfikatorami) identycznego jak w Wiedźminie 3 Dziki Gon ze znajomym. Stwórz lobby i graj">
     <meta name="google-site-verification" content="hLf1PX-1fD-PLj-3HAYo-pzLykQeqSmrrMrvrvE-lM8">
     <meta name="keywords" content="Gwint, Gwint Online, Gwint 1v1, Wiedźmin 3, Witcher 3, gra karciana, Gwent, Gwent online, Classic gwent, klasyczny gwint">
-    <meta property="og:title" content="Gwint Online (Fan project)">
-    <meta property="og:description" content="Zagraj w Gwint Online 1v1 ze znajomymi. Stwórz lobby albo dołącz do gry.">
+    <meta property="og:title" id="metaOgTitle" content="Klasyczny gwint 1na1 z znajomym">
+    <meta property="og:description" id="metaOgDescription" content="Zagraj w klasycznego gwinta (lub z modyfikatorami) identycznego jak w Wiedźminie 3 Dziki Gon ze znajomym. Stwórz lobby i graj">
     <meta property="og:type" content="website">
-    <meta property="og:locale" content="pl_PL">
-    <meta property="og:url" content="https://gwent-1vs1.uk/">
+    <meta property="og:locale" id="metaOgLocale" content="pl_PL">
+    <meta property="og:url" id="metaOgUrl" content="https://gwent-1vs1.uk/pl">
     <meta property="og:image" content="/assets/zdlink.jpg">
     <title data-locale="site.title"></title>
+    <link rel="canonical" id="canonicalLink" href="https://gwent-1vs1.uk/pl">
+    <link rel="alternate" hreflang="pl" href="https://gwent-1vs1.uk/pl">
+    <link rel="alternate" hreflang="en" href="https://gwent-1vs1.uk/en">
+    <link rel="alternate" hreflang="es" href="https://gwent-1vs1.uk/es">
+    <link rel="alternate" hreflang="de" href="https://gwent-1vs1.uk/de">
+    <link rel="alternate" hreflang="fr" href="https://gwent-1vs1.uk/fr">
+    <link rel="alternate" hreflang="it" href="https://gwent-1vs1.uk/it">
+    <link rel="alternate" hreflang="cs" href="https://gwent-1vs1.uk/cz">
+    <link rel="alternate" hreflang="ru" href="https://gwent-1vs1.uk/ru">
+    <link rel="alternate" hreflang="uk" href="https://gwent-1vs1.uk/ua">
+    <link rel="alternate" hreflang="pt-BR" href="https://gwent-1vs1.uk/br">
+    <link rel="alternate" hreflang="x-default" href="https://gwent-1vs1.uk/">
     <link rel="stylesheet" href="wejsciowa.css">
     <link rel="icon" type="image/x-icon" href="/icons/favicon.ico">
     <link rel="icon" type="image/png" href="/icons/favicon-16x16.png" sizes="16x16">
@@ -122,16 +134,16 @@
                 <h1 class="gwent-title" id="languagePanelTitle"></h1>
                 <div class="panel-divider" aria-hidden="true"></div>
                 <div class="language-list">
-                    <button type="button" data-lang="pl"><img src="asset/flag/pl.webp" alt=""><span>Polski</span><small>Polski — w pełni dostępny</small></button>
-                    <button type="button" data-lang="en"><img src="asset/flag/en.webp" alt=""><span>English</span><small>English — fully available</small></button>
-                    <button type="button" data-lang="cz"><img src="asset/flag/cz.webp" alt=""><span>Čeština</span><small>Jazyk ještě není podporován</small></button>
-                    <button type="button" data-lang="de"><img src="asset/flag/de.webp" alt=""><span>Deutsch</span><small>Sprache wird noch nicht unterstützt</small></button>
-                    <button type="button" data-lang="es"><img src="asset/flag/es.webp" alt=""><span>Español</span><small>Idioma aún no compatible</small></button>
-                    <button type="button" data-lang="fr"><img src="asset/flag/fr.webp" alt=""><span>Français</span><small>Langue pas encore prise en charge</small></button>
-                    <button type="button" data-lang="it"><img src="asset/flag/it.webp" alt=""><span>Italiano</span><small>Lingua non ancora supportata</small></button>
-                    <button type="button" data-lang="ru"><img src="asset/flag/ru.webp" alt=""><span>Русский</span><small>Язык пока не поддерживается</small></button>
-                    <button type="button" data-lang="ua"><img src="asset/flag/ua.webp" alt=""><span>Українська</span><small>Мову ще не підтримується</small></button>
-                    <button type="button" data-lang="br"><img src="asset/flag/br.webp" alt=""><span>Português</span><small>Idioma ainda não suportado</small></button>
+                    <button type="button" data-lang="pl"><img src="asset/flag/pl.webp" alt=""><span>Polski</span><small>W pełni dostępny</small></button>
+                    <button type="button" data-lang="en"><img src="asset/flag/en.webp" alt=""><span>English</span><small>Lobby - 100%. In-game - not yet</small></button>
+                    <button type="button" data-lang="cz"><img src="asset/flag/cz.webp" alt=""><span>Čeština</span><small>Lobby - 100%. Ve hře - zatím ne</small></button>
+                    <button type="button" data-lang="de"><img src="asset/flag/de.webp" alt=""><span>Deutsch</span><small>Lobby - 100%. Im Spiel - noch nicht</small></button>
+                    <button type="button" data-lang="es"><img src="asset/flag/es.webp" alt=""><span>Español</span><small>Lobby - 100%. En la partida - aún no</small></button>
+                    <button type="button" data-lang="fr"><img src="asset/flag/fr.webp" alt=""><span>Français</span><small>Lobby - 100%. En jeu - pas encore</small></button>
+                    <button type="button" data-lang="it"><img src="asset/flag/it.webp" alt=""><span>Italiano</span><small>Lobby - 100%. In partita - non ancora</small></button>
+                    <button type="button" data-lang="ru"><img src="asset/flag/ru.webp" alt=""><span>Русский</span><small>Лобби - 100%. В игре - пока нет</small></button>
+                    <button type="button" data-lang="ua"><img src="asset/flag/ua.webp" alt=""><span>Українська</span><small>Лоббі - 100%. У грі - поки ні</small></button>
+                    <button type="button" data-lang="br"><img src="asset/flag/br.webp" alt=""><span>Português</span><small>Lobby - 100%. No jogo - ainda não</small></button>
                 </div>
             </section>
             <section class="optional-content" data-panel="account" hidden>

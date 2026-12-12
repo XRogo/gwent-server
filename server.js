@@ -6,6 +6,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { Server } = require('socket.io');
 const crypto = require('crypto');
+const fs = require('fs');
 const {
     initializeAccountsDatabase,
     registerAccountRoutes,
@@ -280,11 +281,43 @@ const EMPTY_LOBBY_MS = 30 * 1000;      // 30 s przy 0/2 – wtedy dopiero delete
 const TEST_EMPTY_MS = 5 * 1000;
 const TOKEN_LOCK_MS = 20 * 1000;       // 20 s – po rozłączeniu token przestaje blokować slot
 
-app.use(express.static('public'));
+const localizedSeo = {
+    pl: ['Klasyczny gwint 1na1 z znajomym', 'Zagraj w klasycznego gwinta (lub z modyfikatorami) identycznego jak w Wiedźminie 3 Dziki Gon ze znajomym. Stwórz lobby i graj', 'pl_PL'],
+    en: ['Classic Gwent 1-on-1 with a friend', 'Play classic Gwent (or with modifiers), identical to The Witcher 3: Wild Hunt, with a friend. Create a lobby and play', 'en_US'],
+    es: ['Gwent clásico 1 contra 1 con un amigo', 'Juega al Gwent clásico (o con modificaciones), idéntico al de The Witcher 3: Wild Hunt, con un amigo. Crea una sala y juega', 'es_ES'],
+    de: ['Klassisches Gwent 1 gegen 1 mit einem Freund', 'Spiele klassisches Gwent (oder mit Modifikatoren), identisch mit The Witcher 3: Wild Hunt, mit einem Freund. Erstelle eine Lobby und spiele', 'de_DE'],
+    fr: ['Gwent classique en 1 contre 1 avec un ami', 'Jouez au Gwent classique (ou avec des modificateurs), identique à celui de The Witcher 3: Wild Hunt, avec un ami. Créez un salon et jouez', 'fr_FR'],
+    it: ['Gwent classico 1 contro 1 con un amico', 'Gioca a Gwent classico (o con modificatori), identico a quello di The Witcher 3: Wild Hunt, con un amico. Crea una lobby e gioca', 'it_IT'],
+    cz: ['Klasický Gwint 1 proti 1 s kamarádem', 'Hrajte klasický Gwint (nebo s modifikátory), identický jako ve Witcher 3: Wild Hunt, s kamarádem. Vytvořte lobby a hrajte', 'cs_CZ'],
+    ru: ['Классический Гвинт один на один с другом', 'Играйте в классический Гвинт (или с модификаторами), как в The Witcher 3: Wild Hunt, с другом. Создайте лобби и играйте', 'ru_RU'],
+    ua: ['Класичний Гвинт один на один із другом', 'Грайте в класичний Гвінт (або з модифікаторами), як у The Witcher 3: Wild Hunt, із другом. Створіть лобі та грайте', 'uk_UA'],
+    br: ['Gwent clássico 1 contra 1 com um amigo', 'Jogue Gwent clássico (ou com modificadores), idêntico ao de The Witcher 3: Wild Hunt, com um amigo. Crie uma sala e jogue', 'pt_BR']
+};
+
+function sendLocalizedIndex(req, res) {
+    const language = req.params.lang;
+    const [title, description, ogLocale] = localizedSeo[language];
+    let html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    html = html
+        .replace(/<html lang="[^"]*">/, `<html lang="${language}">`)
+        .replace(/(<meta name="description"[^>]*content=")[^"]*("[^>]*>)/, `$1${description}$2`)
+        .replace(/(<meta property="og:title"[^>]*content=")[^"]*("[^>]*>)/, `$1${title}$2`)
+        .replace(/(<meta property="og:description"[^>]*content=")[^"]*("[^>]*>)/, `$1${description}$2`)
+        .replace(/(<meta property="og:locale"[^>]*content=")[^"]*("[^>]*>)/, `$1${ogLocale}$2`)
+        .replace(/(<meta property="og:url"[^>]*content=")[^"]*("[^>]*>)/, `$1https://gwent-1vs1.uk/${language}$2`)
+        .replace(/(<link rel="canonical"[^>]*href=")[^"]*("[^>]*>)/, `$1https://gwent-1vs1.uk/${language}$2`)
+        .replace(/<title[^>]*>[^<]*<\/title>/, `<title>${title}</title>`);
+    res.type('html').send(html);
+}
 
 app.get('/', (req, res) => {
-    res.sendFile(__dirname + '/public/index.html');
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
+
+app.get('/:lang(pl|en|es|de|fr|it|cz|ru|ua|br)', sendLocalizedIndex);
+app.get('/:lang(pl|en|es|de|fr|it|cz|ru|ua|br)/', sendLocalizedIndex);
+
+app.use(express.static('public'));
 
 // ========== HELPERY ==========
 

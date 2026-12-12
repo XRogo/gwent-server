@@ -53,8 +53,12 @@
     let countdownSeconds = 0;
     let navigatingToGame = false;
     let altSwapTimer = null;
-    let currentLang = localStorage.getItem('lang') || 'pl';
-    const supportedPageLanguages = ['pl', 'en'];
+    const supportedPageLanguages = ['pl', 'en', 'es', 'de', 'fr', 'it', 'cz', 'ru', 'ua', 'br'];
+    const pathLanguage = supportedPageLanguages.includes(location.pathname.split('/')[1])
+        ? location.pathname.split('/')[1]
+        : null;
+    let currentLang = pathLanguage || localStorage.getItem('lang') || 'pl';
+    if (!supportedPageLanguages.includes(currentLang)) currentLang = 'pl';
     let translations = {};
     let localeLoadId = 0;
 
@@ -102,6 +106,21 @@
             if (input && output) output.textContent = input.value + ' ' + t('common.seconds');
         });
         document.title = t('site.title');
+        const description = t('site.description');
+        const ogLocale = ({
+            pl: 'pl_PL', en: 'en_US', es: 'es_ES', de: 'de_DE', fr: 'fr_FR',
+            it: 'it_IT', cz: 'cs_CZ', ru: 'ru_RU', ua: 'uk_UA', br: 'pt_BR'
+        })[currentLang] || 'en_US';
+        const setMeta = (selector, attribute, value) => {
+            const element = document.querySelector(selector);
+            if (element) element.setAttribute(attribute, value);
+        };
+        setMeta('#metaDescription', 'content', description);
+        setMeta('#metaOgTitle', 'content', t('site.title'));
+        setMeta('#metaOgDescription', 'content', description);
+        setMeta('#metaOgLocale', 'content', ogLocale);
+        setMeta('#metaOgUrl', 'content', `https://gwent-1vs1.uk/${currentLang}`);
+        setMeta('#canonicalLink', 'href', `https://gwent-1vs1.uk/${currentLang}`);
         const languageTitle = $('#languagePanelTitle');
         if (languageTitle) languageTitle.textContent = currentLang === 'pl' ? 'Język / Language' : 'Language';
     }
@@ -1769,9 +1788,16 @@
         }
         const requestId = ++localeLoadId;
         try {
-            const response = await fetch(`/locales/${language}.json`);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const dictionary = await response.json();
+            const enResponse = await fetch('/locales/en.json');
+            if (!enResponse.ok) throw new Error(`HTTP ${enResponse.status}`);
+            const fallbackDictionary = await enResponse.json();
+            let dictionary = fallbackDictionary;
+            if (language !== 'en') {
+                const response = await fetch(`/locales/${language}.json`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const localizedDictionary = await response.json();
+                dictionary = { ...fallbackDictionary, ...localizedDictionary };
+            }
             if (!dictionary || typeof dictionary !== 'object' || Array.isArray(dictionary)) {
                 throw new Error('Invalid locale dictionary');
             }
@@ -1780,7 +1806,12 @@
             currentLang = language;
             localStorage.setItem('lang', language);
             document.documentElement.lang = language;
-            $('#gwentLogo').src = language === 'pl' ? 'asset/gwint_pl.webp' : 'asset/gwint_en.webp';
+            history.replaceState(null, '', `/${language}`);
+            $('#gwentLogo').src = ['ru', 'ua'].includes(language)
+                ? 'asset/gwint_ru.webp'
+                : ['pl', 'cz'].includes(language)
+                    ? 'asset/gwint_pl.webp'
+                    : 'asset/gwint_en.webp';
             applyTranslations();
             renderModeModifiers(state.selectedMode, '#lobbyView .modifiers');
             renderModeDetails(state.viewedMode || state.selectedMode);

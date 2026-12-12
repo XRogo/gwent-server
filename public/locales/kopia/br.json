@@ -1,0 +1,19 @@
+{
+  "bplay": "JOGAR",
+  "bsetings": "CONFIGURAÇÕES",
+  "binfo": "INFORMAÇÕES",
+  "site.title": "Gwent clássico 1 contra 1 com um amigo",
+  "site.description": "Jogue Gwent clássico (ou com modificadores), idêntico ao de The Witcher 3: Wild Hunt, com um amigo. Crie uma sala e jogue",
+  "game.name": "Gwent",
+  "menu.main": "Menu principal",
+  "lobby.ready": "PRONTO",
+  "lobby.leave": "SAIR DA SALA",
+  "lobby.waiting": "AGUARDANDO...",
+  "settings.title": "Configurações",
+  "settings.general": "Geral",
+  "settings.sound": "Som",
+  "settings.cookies": "Cookies",
+  "cookie.accept": "ACEITAR",
+  "cookie.reject": "RECUSAR",
+  "common.close": "Fechar"
+}

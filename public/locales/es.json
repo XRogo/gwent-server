@@ -1,4 +1,9 @@
 {
+  "bplay": "JUGAR",
+  "bsetings": "AJUSTES",
+  "binfo": "INFORMACIÓN",
+  "site.title": "Gwent clásico 1 contra 1 con un amigo",
+  "site.description": "Juega al Gwent clásico (o con modificaciones), idéntico al de The Witcher 3: Wild Hunt, con un amigo. Crea una sala y juega",
   "menu.play": "Jugar",
   "menu.reportbugs": "REPORTAR UN ERROR",
   "lobby.generate": "HAZ CLIC PARA GENERAR CÓDIGO",

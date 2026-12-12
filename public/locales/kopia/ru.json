@@ -1,0 +1,19 @@
+{
+  "bplay": "ИГРАТЬ",
+  "bsetings": "НАСТРОЙКИ",
+  "binfo": "ИНФО",
+  "site.title": "Классический Гвинт один на один с другом",
+  "site.description": "Играйте в классический Гвинт (или с модификаторами), как в The Witcher 3: Wild Hunt, с другом. Создайте лобби и играйте",
+  "game.name": "Гвинт",
+  "menu.main": "Главное меню",
+  "lobby.ready": "ГОТОВ",
+  "lobby.leave": "ПОКИНУТЬ ЛОББИ",
+  "lobby.waiting": "ОЖИДАНИЕ...",
+  "settings.title": "Настройки",
+  "settings.general": "Общие",
+  "settings.sound": "Звук",
+  "settings.cookies": "Файлы cookie",
+  "cookie.accept": "ПРИНЯТЬ",
+  "cookie.reject": "ОТКЛОНИТЬ",
+  "common.close": "Закрыть"
+}

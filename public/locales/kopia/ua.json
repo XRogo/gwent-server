@@ -1,0 +1,19 @@
+{
+  "bplay": "ГРАТИ",
+  "bsetings": "НАЛАШТУВАННЯ",
+  "binfo": "ІНФО",
+  "site.title": "Класичний Гвинт один на один із другом",
+  "site.description": "Грайте в класичний Гвінт (або з модифікаторами), як у The Witcher 3: Wild Hunt, із другом. Створіть лобі та грайте",
+  "game.name": "Гвінт",
+  "menu.main": "Головне меню",
+  "lobby.ready": "ГОТОВИЙ",
+  "lobby.leave": "ПОКИНУТИ ЛОБІ",
+  "lobby.waiting": "ОЧІКУВАННЯ...",
+  "settings.title": "Налаштування",
+  "settings.general": "Загальні",
+  "settings.sound": "Звук",
+  "settings.cookies": "Файли cookie",
+  "cookie.accept": "ПРИЙНЯТИ",
+  "cookie.reject": "ВІДХИЛИТИ",
+  "common.close": "Закрити"
+}

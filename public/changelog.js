@@ -16,7 +16,13 @@
     
 const wersja = [
 
-
+    {
+        version0: "3.2",
+        data: "12.12.2026",
+        zmiany: {
+            line1: 'Dodałem obsługe wielu języków w lobby i w przeglądarce',
+        }
+     }, 
      {
         version0: "3.1",
         data: "07.12.2026",
