@@ -1,774 +1,631 @@
 {
-"1■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■":"Wybor kart ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■",
-
-"2■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■": "Gra ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■",
-
-"3■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■" : "Przejsica ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■",
-
-        "t.t01": "Zaczynasz jako pierwszy.",
-        "t.t02": "Przeciwnik zaczyna jako pierwszy.",
-        "t.t03": "Zaczynasz jako pierwszy.",
-        "t.t04": "Przeciwnik zaczyna jako pierwszy.",
-        "t.t05": "Początek rundy",
-        "t.t06": "Przeciwnik wymienia karty {czas 60s}",
-        "t.t07": "Twój ruch!",
-        "t.t08": "Ruch przeciwnika",
-        
-        "t.t11": "Dzięki zdolności talii Królestw Północy po wygranej\nrundzie dobiera się dodatkową kartę.",
-        "t.t12": "Dzięki zdolności talii Nilfgaardu zamiast remisu następuje\nwygrana Nilfgaardu.",
-        "t.t13": "Przeciwnik użył zdolności specjalnej talii Scoia'tael, by\nrozpocząć jako pierwszy.",
-        "t.t14": "Dzięki zdolności talii Potworów losowo wybrana jednostka\nzostaje do następnej rundy.y",
-        "t.t15": "Zdolność talii Skellige została aktywowana!",
-
-        "t.t20": "Przeciwnik spasował",
-        "t.t21": "Spasowałeś",
-        "t.t22": "Przeciwnik wygrał tę rundę.",
-        "t.t23": "Wygrałeś tę rundę!",
-        "t.t24": "Remis",
-        
-"4■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■" : "Moce kart ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■",
-
-        "n.manek": "Atrapa",
-        "o.manek": "Zastępuje jedną kartę na polu bitwy umieszcza ją z powrotem ręce.",
-
-        "n.rog": "Róg Dowódcy",
-        "o.rog": "Podwaja siłę jednostek w rzędzie. Zasięg ograniczony do jednego rzędu.",
-
-        "n.porz": "Pożoga",
-        "o.porz": "Niszczy najsilniejszą kartę lub karty na polu bitwy. Odrzuć po zagraniu.",
-
-        "n.mroz": "Trzaskający Mróz",
-        "o.mroz": "Siła wszystkich jednostek walczących w zwarciu przyjmuje wartość 1.",
-
-        "n.mgla": "Gęsta mgła",
-        "o.mgla": "Siła wszystkich jednostek łuczniczych przyjmuje wartość 1.",
-
-        "n.deszcz": "Ulewny deszcz",
-        "o.deszcz": "Siła wszystkich jednostek oblężniczych przyjmuje wartość 1.",
-
-        "n.niebo": "Czyste Niebo",
-        "o.niebo": "Odrzuca wszystkie karty Trzaskającego mrozu, Ulewnego deszczu i Gęstej mgły znajdujące się na polu bitwy",
-
-        "n.sztorm": "Skelligijski sztorm",
-        "o.sztorm": "Redukuje siłę wszystkich jednostek strzeleckich i oblężniczych do 1.",
-
-        "n.grzybki": "Mardroeme",
-        "o.grzybki": "Wywołuje tranformację wszystkich kart w rzędzie, które posiadają tryb\nberserkera.",
-
-        "n.wezwanie": "Braterstwo",
-        "o.wezwanie": "Jeśli w ręku i w talii znajdują się dwie takie same karty, wynajduje je i\nzagrywa nimi",
-        "n.020.wezwanie": "Wezwie Płotkę",
-        "o.020.wezwanie": "Znajdź w swojej talii kartę Płotka i zagraj ją od razu.",
-        "n.520.wezwanie": "Wezwanie tarczowniczek",
-        "o.520.wezwanie": "Przywołuje wszystkie twórczości z tali i z ręki.",
-
-        "n.medyk": "Medyk",
-        "o.medyk": "Przywraca jedną kartę ze zbioru kart odrzuconych (nie dotyczy kart bohaterów\ni kart specjalnych).",
-
-        "n.1.iporz": "Pożoga - jednostka bliskiego starcia",
-        "o.1.iporz": "Zniszcz najsilniejszą jednostkę/ki bliskiego starcia twojego przeciwnika, jeśli\nsuma siły jego jednostek bliskiego starcia wynosi 10 bądź więcej.",
-        "n.2.iporz": "Wsparcie ogniowe",
-        "o.2.iporz": "Zniszcz najsilniejszą jednostkę/i dalekiego zasięgu twojego przeciwnika,\njeśli suma siły jego jednostek dalekiego zasięgu wynosi 10 bądź więcej.",
-        "n.3.iporz": "Wsparcie artyleryjskie",
-        "o.3.iporz": "Niszcz najsilniejszą/e jednostkę/ki oblężnice twojego przeciwnika, jeśli\nsuma siły jego jednostek oblężniczych wynosi 10 lub więcej.",
-        
-        "n.morele": "Wysokie Morale",
-        "o.morale": "Powiększa o 1 siłę wszystkich kart w rzędzie (wylączając siebie).",
-
-        "n.wiez": "Więź",
-        "o.wiez": "Umieszczona obok karty o tej samej nazwie podwaja siłę obu kart.",
-
-        "n.szpieg": "Szpiegostwo",
-        "o.szpieg": "Szpieg dostaje się do obozu twojego przeciwnika i zwiększa jego ogólną liczbę\npunktów. W zamian możesz pociągnąć dwie dodatkowe karty",
-
-        "n.wezwarniezza": "Wezwanie z zaświatów",
-        "o.wezwarniezza": "Gdy karta zostaje usunięta z pola bitwy, na polu bitwy pojawia się nowa/njednostka",
-
-        "n.berserk": "Berserk",
-        "o.berserk": "Zmienia się w potężnego niedźwiedzia pod wpływem grzybów Mardroeme.",
-
-        "n.bohater": "Bohater",
-        "o.bohater": "Nie działają na niego żadne specjalne karty ani umiejętności.",
-
-        "n.zrecznosc": "Zręczność",
-        "o.zrecznosc": "Karta może zostać umieszczona w rzędzie jednostek bliskiego starcia bądź dalekiego zasięgu. Raz ustawionej karty nie można przesunąć.",
-
-
-
-
-"5■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■" : "Karty ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■",
-"6■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■" : "Karty ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■",
-    
-        "n001": "Manekin do ćwiczeń",
-        "o001": "\"Niespodzianka skurwysyny!\"",
-
-        "n002": "Róg dowódcy",
-        "o002": "\"Do atakuuuuu!!!\"",
-
-        "n003": "Pożoga",
-        "o003": "\"Że też zawsze musi jebnąć, tma gdzie\nnajbardziej boli\".",
-
-        "n004": "Trzaskający mróz",
-        "o004": "\"Tak mi palce zgrabiały, że lewie miecz\ntrzymam... A tujeszcze machać trzeba\".",
-
-        "n005": "Gęsta mgła",
-        "o005": "\"Mgła, że oko wykol... Cokolwiek to\nznaczy\".",
-
-        "n006": "Ulewny deszcz",
-        "o006": "\"Wieża oblężnicz utkneła w błocie!\"\n\"Widzę, idioto. Trąb na odwrót\".",
-
-        "n007": "Czyste niebo",
-        "o007": "\"Piękny dzień, żeby umrzeć\".",
-
-        "n008": "Skelligijski sztorm",
-        "o008": "\"To nie jest zwykła burza. To gniew\nbogów.\"",
-
-        "n000": "Mardroeme",
-        "o000": "\"To nie jest zwykła burza. To gniew\nbogów.\"",
-
-        "n009": "Geralt z Rivi",
-        "o009": "\"Jeżeli mam wybierać pomiędzy jednym\nzłem a drugim, to wole nie wybierać\nwcale.\"",
-
-        "n010": "Ciri",
-        "o010": "\"Wiesz, kiedy bajki przestają być\nbajkami? Kiedy ludzie zaczynają w nie\nwierzyć.\"",
-
-        "n011": "Yennefer z Vengerbergu",
-        "o011": "\"Odziana w kompozycje czerni i bieli,\nprzywodziła na myśl grudniowy poranek\".",
-
-        "n012": "Triss Merigold",
-        "o012": "\"Potrafię o siebie zadbać. Wierz mi\"",
-
-        "n013": "Villentretenmerth",
-        "o013": "\"Było w tym stworzeniu coś pełnego\nniewysławionej gracji\".",
-
-        "n014": "Vesemir",
-        "o014": "\"Gdy cie mają wieszać, poproś o wode.\nNie wiadomo co może sie zdarzyć zanim\nprzyniosą\".",
-
-        "n015": "Olgierd von Everec",
-        "o015": "\"Teraz przynajmniej wiesz, że łatwo nie\ntrace głowy\"",
-
-        "n016": "Zoltan Chivay",
-        "o016": "\"Lubie czynić dobro. Zwłaszcza dla siebie\ni mego bezpośredniego otocznia\"",
-
-        "n017": "Emiel Regis Rohellec Terzieff",
-        "o017": "\"Uchodzę, delikatnie mówiąc, za potwora.\nZa krwiożercze monstrum\".",
-
-        "n018": "Guanter O'Dim: Cień",
-        "o018": "\"Bój sie nie ciemnosci, a światła\"",
-
-        "n019": "Guanter O'Dim",
-        "o019": "Życzenia twe zawsze spełni z ochotą, da\nci brylant i srebro, i złoto",
-
-        "n020": "Płotka",
-        "o020": "Płotka! Potrzebuję cie!",
-
-        "n021": "Jaskier",
-        "o021": "\"Julian Alfred Pankratz wicehrabia de\nLettenhove. Dla przyjaciół - Jaskier\".",
-
-        "n022": "Tajemniczy elf",
-        "o022": "\"Nie zwykłem żartować\".",
-
-        "n023": "Krowa",
-        "o023": "\"Muuu!\"",
-
-    "8■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■" : "Północ ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■",
- 
-        "n1001": "",
-        "o1001": "",
-        "u1001": "",
-
-        "n1002": "",
-        "o1002": "",
-        "u1002": "",
-
-        "n1003": "",
-        "o1003": "",
-        "u1003": "",
-
-        "n1004": "",
-        "o1004": "",
-        "u1004": "",
-
-        "n1005": "",
-        "o1005": "",
-        "u1005": "",
-
-        "n101": "",
-        "o101": "",
-
-        "n102": "",
-        "o102": "",
-
-        "n103": "",
-        "o103": "",
-
-        "n104": "",
-        "o104": "",
-
-        "n105": "",
-        "o105": "",
-
-        "n106": "",
-        "o106": "",
-
-        "n107": "",
-        "o107": "",
-
-        "n108": "",
-        "o108": "",
-
-        "n109": "",
-        "o109": "",
-
-        "n110": "",
-        "o110": "",
-
-        "n111": "",
-        "o111": "",
-
-        "n112": "",
-        "o112": "",
-
-        "n113": "",
-        "o113": "",
-
-        "n114": "",
-        "o114": "",
-
-        "n115": "",
-        "o115": "",
-
-        "n116": "",
-        "o116": "",
-
-        "n117": "",
-        "o117": "",
-
-        "n118": "",
-        "o118": "",
-
-        "n119": "",
-        "o119": "",
-
-        "n120": "",
-        "o120": "",
-
-        "n121": "",
-        "o121": "",
-
-        "n122": "",
-        "o122": "",
-
-        "n123": "",
-        "o123": "",
-
-        "n124": "",
-        "o124": "",
-
-        "n125": "",
-        "o125": "",
-
-        "n126": "",
-        "o126": "",
-
-        "n127": "",
-        "o127": "",
-
-        "n128": "",
-        "o128": "",
-
-    "9■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■" : "Nilftgard ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■",
- 
-        "n2001": "",
-        "o2001": "",
-        "u2001": "",
-
-        "n2002": "",
-        "o2002": "",
-        "u2002": "",
-
-        "n2003": "",
-        "o2003": "",
-        "u2003": "",
-
-        "n2004": "",
-        "o2004": "",
-        "u2004": "",
-
-        "n2005": "",
-        "o2005": "",
-        "u2005": "",
-
-        "n201": "",
-        "o201": "",
-
-        "n202": "",
-        "o202": "",
-
-        "n203": "",
-        "o203": "",
-
-        "n204": "",
-        "o204": "",
-
-        "n205": "",
-        "o205": "",
-
-        "n206": "",
-        "o206": "",
-
-        "n207": "",
-        "o207": "",
-
-        "n208": "",
-        "o208": "",
-
-        "n209": "",
-        "o209": "",
-
-        "n210": "",
-        "o210": "",
-
-        "n211": "",
-        "o211": "",
-
-        "n212": "",
-        "o212": "",
-
-        "n213": "",
-        "o213": "",
-
-        "n214": "",
-        "o214": "",
-
-        "n215": "",
-        "o215": "",
-
-        "n216": "",
-        "o216": "",
-
-        "n217": "",
-        "o217": "",
-
-        "n218": "",
-        "o218": "",
-
-        "n219": "",
-        "o219": "",
-
-        "n220": "",
-        "o220": "",
-
-        "n221": "",
-        "o221": "",
-
-        "n222": "",
-        "o222": "",
-
-        "n223": "",
-        "o223": "",
-
-        "n224": "",
-        "o224": "",
-
-        "n225": "",
-        "o225": "",
-
-        "n226": "",
-        "o226": "",
-
-        "n227": "",
-        "o227": "",
-
-        "n228": "",
-        "o228": "",
-
-        "n229": "",
-        "o229": "",
-
-        "n230": "",
-        "o230": "",
-
-        "n231": "",
-        "o231": "",
-
-        "n232": "",
-        "o232": "",
-
-    "10■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■" : "Scoiltael ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■",
- 
-        "n3001": "",
-        "o3001": "",
-        "u3001": "",
-
-        "n3002": "",
-        "o3002": "",
-        "u3002": "",
-
-        "n3003": "",
-        "o3003": "",
-        "u3003": "",
-
-        "n3004": "",
-        "o3004": "",
-        "u3004": "",
-
-        "n3005": "",
-        "o3005": "",
-        "u3005": "",
-
-        "n301": "",
-        "o301": "",
-
-        "n302": "",
-        "o302": "",
-
-        "n303": "",
-        "o303": "",
-
-        "n304": "",
-        "o304": "",
-
-        "n305": "",
-        "o305": "",
-
-        "n306": "",
-        "o306": "",
-
-        "n307": "",
-        "o307": "",
-
-        "n308": "",
-        "o308": "",
-
-        "n309": "",
-        "o309": "",
-
-        "n310": "",
-        "o310": "",
-
-        "n311": "",
-        "o311": "",
-
-        "n312": "",
-        "o312": "",
-
-        "n313": "",
-        "o313": "",
-
-        "n314": "",
-        "o314": "",
-
-        "n315": "",
-        "o315": "",
-
-        "n316": "",
-        "o316": "",
-
-        "n317": "",
-        "o317": "",
-
-        "n318": "",
-        "o318": "",
-
-        "n319": "",
-        "o319": "",
-
-        "n320": "",
-        "o320": "",
-
-        "n321": "",
-        "o321": "",
-
-        "n322": "",
-        "o322": "",
-
-        "n323": "",
-        "o323": "",
-
-        "n324": "",
-        "o324": "",
-
-        "n325": "",
-        "o325": "",
-
-        "n326": "",
-        "o326": "",
-
-        "n327": "",
-        "o327": "",
-
-        "n328": "",
-        "o328": "",
-
-        "n329": "",
-        "o329": "",
-
-        "n330": "",
-        "o330": "",
-
-        "n331": "",
-        "o331": "",
-
-        "n332": "",
-        "o332": "",
-
-        "n333": "",
-        "o333": "",
-
-        "n334": "",
-        "o334": "",
-
-        "n335": "",
-        "o335": "",
-
-        "n336": "",
-        "o336": "",
-
-        "n337": "",
-        "o337": "",
-
-        "n338": "",
-        "o338": "",
-
-    "12■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■" : "Potwory ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■",
-     
-        "n4001": "",
-        "o4001": "",
-        "u4001": "",
-
-        "n4002": "",
-        "o4002": "",
-        "u4002": "",
-
-        "n4003": "",
-        "o4003": "",
-        "u4003": "",
-
-        "n4004": "",
-        "o4004": "",
-        "u4004": "",
-
-        "n4005": "",
-        "o4005": "",
-        "u4005": "",
-        
-        "n401": "",
-        "o401": "",
-
-        "n402": "",
-        "o402": "",
-
-        "n403": "",
-        "o403": "",
-
-        "n404": "",
-        "o404": "",
-
-        "n405": "",
-        "o405": "",
-
-        "n406": "",
-        "o406": "",
-
-        "n407": "",
-        "o407": "",
-
-        "n408": "",
-        "o408": "",
-
-        "n409": "",
-        "o409": "",
-
-        "n410": "",
-        "o410": "",
-
-        "n411": "",
-        "o411": "",
-
-        "n412": "",
-        "o412": "",
-
-        "n413": "",
-        "o413": "",
-
-        "n414": "",
-        "o414": "",
-
-        "n415": "",
-        "o415": "",
-
-        "n416": "",
-        "o416": "",
-
-        "n417": "",
-        "o417": "",
-
-        "n418": "",
-        "o418": "",
-
-        "n419": "",
-        "o419": "",
-
-        "n420": "",
-        "o420": "",
-
-        "n421": "",
-        "o421": "",
-
-        "n422": "",
-        "o422": "",
-
-        "n423": "",
-        "o423": "",
-
-        "n424": "",
-        "o424": "",
-
-        "n425": "",
-        "o425": "",
-
-        "n426": "",
-        "o426": "",
-
-        "n427": "",
-        "o427": "",
-
-        "n428": "",
-        "o428": "",
-
-        "n429": "",
-        "o429": "",
-
-        "n430": "",
-        "o430": "",
-
-        "n431": "",
-        "o431": "",
-
-        "n432": "",
-        "o432": "",
-
-        "n433": "",
-        "o433": "",
-
-        "n434": "",
-        "o434": "",
-
-        "n435": "",
-        "o435": "",
-
-        "n436": "",
-        "o436": "",
-
-        "n437": "",
-        "o437": "",
-
-        "n438": "",
-        "o438": "",
-
-        "n439": "",
-        "o439": "",
-
-        "n440": "",
-        "o440": "",
-
-        "n441": "",
-        "o441": "",
-
-        "13■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■" : "skellige ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■",
-
-         
-        "n5001": "",
-        "o5001": "",
-        "u5001": "",
-
-        "n5002": "",
-        "o5002": "",
-        "u5002": "",
-
-        "n501": "",
-        "o501": "",
-
-        "n502": "",
-        "o502": "",
-
-        "n503": "",
-        "o503": "",
-
-        "n504": "",
-        "o504": "",
-
-        "n505": "",
-        "o505": "",
-
-        "n506": "",
-        "o506": "",
-
-        "n507": "",
-        "o507": "",
-
-        "n508": "",
-        "o508": "",
-
-        "n509": "",
-        "o509": "",
-
-        "n510": "",
-        "o510": "",
-
-        "n511": "",
-        "o511": "",
-
-        "n512": "",
-        "o512": "",
-
-        "n513": "",
-        "o513": "",
-
-        "n514": "",
-        "o514": "",
-
-        "n515": "",
-        "o515": "",
-
-        "n516": "",
-        "o516": "",
-
-        "n517": "",
-        "o517": "",
-
-        "n518": "",
-        "o518": "",
-
-        "n519": "",
-        "o519": "",
-
-        "n520": "",
-        "o520": "",
-
-        "n521": "",
-        "o521": "",
-
-        "n522": "",
-        "o522": "",
-
-        "n523": "",
-        "o523": "",
-
-        "n524": "",
-        "o524": "",
-
-        "n525": "",
-        "o525": "",
-
-        "n526": "",
-        "o526": "",
-
-        "n527": "",
-        "o527": "",
-
-        "n528": "",
-        "o528": ""
-
+  "selection": {
+    "collectionTitle": "Kolekcja kart",
+    "deckTitle": "Karty w talii",
+    "saveDeck": "Zapisz talię",
+    "factionShield": "Tarcza frakcji",
+    "pageIndicator": "Wskaźnik strony",
+    "factions": {
+      "1": {
+        "name": "Królestwa Północy",
+        "ability": "Za każdym razem, kiedy wygrywasz bitwę, weź o jedną kartę więcej."
+      },
+      "2": {
+        "name": "Cesarstwo Nilfgaardu",
+        "ability": "Jeśli rozgrywka zakończy się remisem, to ty odnosisz zwycięstwo."
+      },
+      "3": {
+        "name": "Scoia'tael",
+        "ability": "Zdecyduj, kto rozpoczyna rozgrywkę."
+      },
+      "4": {
+        "name": "Potwory",
+        "ability": "Zatrzymaj losowo wybraną jednostkę na polu bitwy po każdej rundzie."
+      },
+      "5": {
+        "name": "Skellige",
+        "ability": "W trzeciej rundzie dwie przypadkowe karty ze stosu kart odrzuconych wracają na stół."
+      }
+    },
+    "stats": {
+      "leader": "Dowódca",
+      "totalCards": "Wszystkie karty w talii",
+      "unitCards": "Liczba kart jednostek",
+      "specialCards": "Karty specjalne",
+      "totalStrength": "Całkowita Siła Jednostek",
+      "heroCards": "Karty bohaterów"
+    },
+    "filters": {
+      "all": "WSZYSTKIE KARTY",
+      "melee": "KARTY PIECHOTY",
+      "ranged": "KARTY JEDNOSTEK DALEKIEGO ZASIĘGU",
+      "siege": "KARTY JEDNOSTEK OBLĘŻNICZYCH",
+      "heroes": "KARTY BOHATERÓW",
+      "weather": "KARTY POGODY",
+      "special": "KARTY SPECJALNE"
+    }
+  },
+  "game": {
+    "errors": {
+      "join": "Nie można dołączyć do lobby",
+      "sessionTaken": "Twoje miejsce zajęło inne połączenie.",
+      "gameNotFound": "Gra o tym kodzie nie istnieje!",
+      "differentMode": "Użyj innego trybu dla tej gry.",
+      "lobbyOccupied": "Lobby zajęte.",
+      "gameFull": "Gra jest już pełna!",
+      "slotUnavailable": "Gra jest już pełna lub slot zablokowany!",
+      "lobbyExpired": "Lobby nie istnieje lub wygasło.",
+      "invalidToken": "Nie można dołączyć – brak prawidłowego tokena lub gra pełna."
+    },
+    "ready": {
+      "waiting": "Oczekiwanie na gotowość przeciwnika {time}",
+      "starting": "Przeciwnik jest gotowy, za {time} rozpoczęcie gry",
+      "waitingForOpponent": "Czekasz na przeciwnika... {time}"
+    },
+    "buttons": {
+      "start": "Rozpocznij grę",
+      "cancel": "Anuluj"
+    },
+    "notifications": {
+      "deckSaved": "Zapisano talię w pamięci lokalnej"
+    },
+    "fullscreen": "KLIKNIJ BY PRZYWRÓCIĆ PEŁNY EKRAN",
+    "pass": "Pas",
+    "leaderAbility": "Zdolność Dowódcy",
+    "player": {
+      "host": "Gospodarz",
+      "guest": "Gość"
+    },
+    "connection": {
+      "connecting": "Łączenie...",
+      "connectingWithTime": "Łączenie... {time}",
+      "connected": "Połączono",
+      "disconnected": "Rozłączono"
+    },
+    "mulligan": {
+      "automaticEnd": "Automatyczne zakończenie za: {seconds}s",
+      "chooseMore": "Wybierz jeszcze {count} kartę/y do odrzucenia.",
+      "chooseCard": "Wybierz kartę, którą chcesz wymienić, {count}/2"
+    },
+    "scoiatael": {
+      "chooseStarter": {
+        "title": "Kto rozpoczyna grę?",
+        "me": "Będę zaczynać ja",
+        "opponent": "Przeciwnik zaczyna",
+        "timeLeft": "Pozostały czas: {seconds}s"
+      }
+    },
+    "results": {
+      "win": "ZWYCIĘSTWO!",
+      "loss": "Porażka",
+      "draw": "Remis",
+      "rematch": "Rewanż",
+      "waiting": "Oczekiwanie...",
+      "round": "Runda {number}",
+      "backToLobby": "Powrót do lobby",
+      "opponentWantsRematch": "Przeciwnik chce rewanżu!"
+    }
+  },
+  "transitions": {
+    "t01": "Zaczynasz jako pierwszy.",
+    "t02": "Przeciwnik zaczyna jako pierwszy.",
+    "t03": "Zaczynasz jako pierwszy.",
+    "t04": "Przeciwnik zaczyna jako pierwszy.",
+    "t05": "Początek rundy",
+    "t06": "Przeciwnik wymienia karty {czas}",
+    "t07": "Twój ruch!",
+    "t08": "Ruch przeciwnika",
+    "t11": "Dzięki zdolności talii Królestw Północy po wygranej\nrundzie dobiera się dodatkową kartę.",
+    "t12": "Dzięki zdolności talii Nilfgaardu zamiast remisu następuje\nwygrana Nilfgaardu.",
+    "t13": "Przeciwnik użył zdolności specjalnej talii Scoia'tael, by\nrozpocząć jako pierwszy.",
+    "t14": "Dzięki zdolności talii Potworów losowo wybrana jednostka\nzostaje do następnej rundy.",
+    "t15": "Zdolność talii Skellige została aktywowana!",
+    "t20": "Przeciwnik spasował",
+    "t21": "Spasowałeś",
+    "t22": "Przeciwnik wygrał tę rundę.",
+    "t23": "Wygrałeś tę rundę!",
+    "t24": "Remis"
+  },
+  "powers": {
+    "n": {
+      "manek": "Atrapa",
+      "rog": "Róg Dowódcy",
+      "porz": "Pożoga",
+      "mroz": "Trzaskający Mróz",
+      "mgla": "Gęsta mgła",
+      "deszcz": "Ulewny deszcz",
+      "niebo": "Czyste Niebo",
+      "sztorm": "Skelligijski sztorm",
+      "grzybki": "Mardroeme",
+      "wezwanie": "Braterstwo",
+      "plotka": "Wezwie Płotkę",
+      "cerys": "Wezwanie tarczowniczek",
+      "medyk": "Medyk",
+      "iporz1": "Pożoga - jednostka bliskiego starcia",
+      "iporz2": "Wsparcie ogniowe",
+      "iporz3": "Wsparcie artyleryjskie",
+      "morale": "Wysokie Morale",
+      "wiez": "Więź",
+      "szpieg": "Szpiegostwo",
+      "wezwarniezza": "Wezwanie z zaświatów",
+      "berserk": "Berserk",
+      "bohater": "Bohater",
+      "zrecznosc": "Zręczność"
+    },
+    "o": {
+      "manek": "Zastępuje jedną kartę na polu bitwy umieszcza ją z powrotem ręce.",
+      "rog": "Podwaja siłę jednostek w rzędzie. Zasięg ograniczony do jednego rzędu.",
+      "porz": "Niszczy najsilniejszą kartę lub karty na polu bitwy. Odrzuć po zagraniu.",
+      "mroz": "Siła wszystkich jednostek walczących w zwarciu przyjmuje wartość 1.",
+      "mgla": "Siła wszystkich jednostek łuczniczych przyjmuje wartość 1.",
+      "deszcz": "Siła wszystkich jednostek oblężniczych przyjmuje wartość 1.",
+      "niebo": "Odrzuca wszystkie karty Trzaskającego mrozu, Ulewnego deszczu i Gęstej mgły znajdujące się na polu bitwy",
+      "sztorm": "Redukuje siłę wszystkich jednostek strzeleckich i oblężniczych do 1.",
+      "grzybki": "Wywołuje tranformację wszystkich kart w rzędzie, które posiadają tryb\nberserkera.",
+      "wezwanie": "Jeśli w ręku i w talii znajdują się dwie takie same karty, wynajduje je i\nzagrywa nimi",
+      "plotka": "Znajdź w swojej talii kartę Płotka i zagraj ją od razu.",
+      "cerys": "Przywołuje wszystkie twórczości z tali i z ręki.",
+      "medyk": "Przywraca jedną kartę ze zbioru kart odrzuconych (nie dotyczy kart bohaterów\ni kart specjalnych).",
+      "iporz1": "Zniszcz najsilniejszą jednostkę/ki bliskiego starcia twojego przeciwnika, jeśli\nsuma siły jego jednostek bliskiego starcia wynosi 10 bądź więcej.",
+      "iporz2": "Zniszcz najsilniejszą jednostkę/i dalekiego zasięgu twojego przeciwnika,\njeśli suma siły jego jednostek dalekiego zasięgu wynosi 10 bądź więcej.",
+      "iporz3": "Niszcz najsilniejszą/e jednostkę/ki oblężnice twojego przeciwnika, jeśli\nsuma siły jego jednostek oblężniczych wynosi 10 lub więcej.",
+      "morale": "Powiększa o 1 siłę wszystkich kart w rzędzie (wylączając siebie).",
+      "wiez": "Umieszczona obok karty o tej samej nazwie podwaja siłę obu kart.",
+      "szpieg": "Szpieg dostaje się do obozu twojego przeciwnika i zwiększa jego ogólną liczbę\npunktów. W zamian możesz pociągnąć dwie dodatkowe karty",
+      "wezwarniezza": "Gdy karta zostaje usunięta z pola bitwy, na polu bitwy pojawia się nowa/njednostka",
+      "berserk": "Zmienia się w potężnego niedźwiedzia pod wpływem grzybów Mardroeme.",
+      "bohater": "Nie działają na niego żadne specjalne karty ani umiejętności.",
+      "zrecznosc": "Karta może zostać umieszczona w rzędzie jednostek bliskiego starcia bądź dalekiego zasięgu. Raz ustawionej karty nie można przesunąć."
+    }
+  },
+  "cards": {
+    "n001": "Manekin do ćwiczeń",
+    "o001": "\"Niespodzianka skurwysyny!\"",
+    "n002": "Róg dowódcy",
+    "o002": "\"Do atakuuuuu!!!\"",
+    "n003": "Pożoga",
+    "o003": "\"Że też zawsze musi jebnąć, tma gdzie\nnajbardziej boli\".",
+    "n004": "Trzaskający mróz",
+    "o004": "\"Tak mi palce zgrabiały, że lewie miecz\ntrzymam... A tujeszcze machać trzeba\".",
+    "n005": "Gęsta mgła",
+    "o005": "\"Mgła, że oko wykol... Cokolwiek to\nznaczy\".",
+    "n006": "Ulewny deszcz",
+    "o006": "\"Wieża oblężnicz utkneła w błocie!\"\n\"Widzę, idioto. Trąb na odwrót\".",
+    "n007": "Czyste niebo",
+    "o007": "\"Piękny dzień, żeby umrzeć\".",
+    "n008": "Skelligijski sztorm",
+    "o008": "\"To nie jest zwykła burza. To gniew\nbogów.\"",
+    "n000": "Mardroeme",
+    "o000": "\"To nie jest zwykła burza. To gniew\nbogów.\"",
+    "n009": "Geralt z Rivi",
+    "o009": "\"Jeżeli mam wybierać pomiędzy jednym\nzłem a drugim, to wole nie wybierać\nwcale.\"",
+    "n010": "Ciri",
+    "o010": "\"Wiesz, kiedy bajki przestają być\nbajkami? Kiedy ludzie zaczynają w nie\nwierzyć.\"",
+    "n011": "Yennefer z Vengerbergu",
+    "o011": "\"Odziana w kompozycje czerni i bieli,\nprzywodziła na myśl grudniowy poranek\".",
+    "n012": "Triss Merigold",
+    "o012": "\"Potrafię o siebie zadbać. Wierz mi\"",
+    "n013": "Villentretenmerth",
+    "o013": "\"Było w tym stworzeniu coś pełnego\nniewysławionej gracji\".",
+    "n014": "Vesemir",
+    "o014": "\"Gdy cie mają wieszać, poproś o wode.\nNie wiadomo co może sie zdarzyć zanim\nprzyniosą\".",
+    "n015": "Olgierd von Everec",
+    "o015": "\"Teraz przynajmniej wiesz, że łatwo nie\ntrace głowy\"",
+    "n016": "Zoltan Chivay",
+    "o016": "\"Lubie czynić dobro. Zwłaszcza dla siebie\ni mego bezpośredniego otocznia\"",
+    "n017": "Emiel Regis Rohellec Terzieff",
+    "o017": "\"Uchodzę, delikatnie mówiąc, za potwora.\nZa krwiożercze monstrum\".",
+    "n018": "Guanter O'Dim: Cień",
+    "o018": "\"Bój sie nie ciemnosci, a światła\"",
+    "n019": "Guanter O'Dim",
+    "o019": "Życzenia twe zawsze spełni z ochotą, da\nci brylant i srebro, i złoto",
+    "n020": "Płotka",
+    "o020": "Płotka! Potrzebuję cie!",
+    "n021": "Jaskier",
+    "o021": "\"Julian Alfred Pankratz wicehrabia de\nLettenhove. Dla przyjaciół - Jaskier\".",
+    "n022": "Tajemniczy elf",
+    "o022": "\"Nie zwykłem żartować\".",
+    "n023": "Krowa",
+    "o023": "\"Muuu!\"",
+    "n1001": "Foltest Król Temerii",
+    "o1001": "Przecież to naturalne, że brat darzy\nmiłością swoją siostrę.",
+    "u1001": "Znajdź kartę Gęsta mgła w swojej talii i natychmiast ją zagraj.",
+    "n1002": "Foltest Dowódca Północyi",
+    "o1002": "\"Pieprzeni doradcy i ich polityczne\nukładanki. Na polu bitwy ufam sobie i\nswoim zbrojnym\".",
+    "u1002": "\"Usuń aktywne efekty pogodowe wynikające z kart Trzaskający Mróz, Ulewny deszcz i Gęsta mgła\".",
+    "n1003": "Foltest Zdobywca",
+    "o1003": "\"Dobrze wymierzony strzał z balisty\ndruzgocze nie tylko umocnienia, ale też\nmorale wroga\".",
+    "u1003": "Podwaja siłę wszystkich twoich jednostek oblężniczych (o ile w ich rzędzie nie ma już Rogu Dowódcy).",
+    "n1004": "Foltest Żelazny Władca",
+    "o1004": "\"Cóż za piękny dzień na bitwę!\"",
+    "u1004": "Zniszcz najsilniejszą jednostke/ jednostki oblężniczą/e twojego przeciwnika, jeśli suma siły wszystkich jego kart oblężniczych wynosi 10 bądź więcej.",
+    "n1005": "Foltest Syn Medella",
+    "o1005": "\"Ja tu rządę i nie będę się krył po\nkątach\".",
+    "u1005": "Niszczy najsilniejszą jednostke/i dalekiego zasięgu twojego przeciwnika, jeśli suma siły jego jednostek dalekiego zasięgu wynosi 10 lub więcej.",
+    "n101": "Vernon Roche",
+    "o101": "\"Patriota, chociaż chuj\".",
+    "n102": "Jan Natalis",
+    "o102": "\"Ten skwer powinien nosić imię poległych\nżołnierzy. Nie moje\".",
+    "n103": "Esterad Thyssen",
+    "o103": "\"Jak wszyscy Thyssenidzi, był wysoki,\npotężnie zbudowany i - zbójecko\nprzystojny\".",
+    "n104": "Philippa Eilhart",
+    "o104": "\"Filippa Elihart, choć bardzo atrakcyjna,\nbyła zdecydowanie bardzo niemiła\".",
+    "n105": "Katapulta",
+    "o105": "\"Bogowie są po stronie tego, kto ma\nlepsze katapulty\"",
+    "n106": "Detmold",
+    "o106": "\"Tysiąc trupów w jednej chwili! Takimi\nczarami wygrywa się wojny!\"",
+    "n107": "Trebusz",
+    "o107": "\"Jeden trebuszet jest wart stu piechurów.\nI trzystu takich łachudrów, jak ty\".",
+    "n108": "Trebusz",
+    "o108": "\"Jeden trebuszet jest wart stu piechurów.\nI trzystu takich łachudrów, jak ty\".",
+    "n109": "Balista",
+    "o109": "\"Zwykle dajemy im jakieś dźwięczne\nkobiece imiona. Jak Helga\".",
+    "n110": "Balista",
+    "o110": "\"\"Zwykle dajemy im jakieś dźwięczne\nkobiece imiona. Jak Helga\".",
+    "n111": "Wieża oblężnicza",
+    "o111": "\"Wieża na kółkach... Czego to, kurwa, nie\nwymyślą!\"",
+    "n112": "Ves",
+    "o112": "\"Lepiej przeżyć jeden dzień jak król, niż\ncałe jak dziad\".",
+    "n113": "Zygfryd z Denesle",
+    "o113": "\"O pokoju zdecydowanie łatwiej gadać niż\ngo utrzymać\".",
+    "n114": "Keira Metz",
+    "o114": "\"Skoro mam dziś umrzeć, muszę\nodpowiednio wyglądać\".",
+    "n115": "Sheala de Tancarville",
+    "o115": "\"Nie ma nic gorszego niz naukowo\npodbudowany szowinizm\".",
+    "n116": "Książe Stenis",
+    "o116": "\"Od razu było widać, że to kawał fiuta. Kto\nnosi złotą zbroję?!\"",
+    "n117": "Rębacze z Crinfrid",
+    "o117": "\"Naszą specjalizacją były smoki, ale i\nwojaczka dobra\".",
+    "n118": "Medyczka Burej Chorągwi",
+    "o118": "\"Zszyj czerwone z czerwonym, żółte z\nżółtym a białe z białym i będzie dobrze\".",
+    "n119": "Sigismund Dijkstra",
+    "o119": "\"Naprawdę myślisz, że się nabiorę na tę\nwyjęta z dupy historyjke?\"",
+    "n120": "Sabrina Glevissig",
+    "o120": "\"Córa kaedweńskich puszcz\".",
+    "n121": "Sheldon Skaggs",
+    "o121": "\"Ja byłem w pierwszej linii. Tam, gdzie\nbyło gorąco!\"",
+    "n122": "Komandos Niebieskich Pasów",
+    "o122": "\"Dla Temerii zrobiłbym wszystko. Ale\ngłównie zabijam\".",
+    "n123": "Yarpen Zigrin",
+    "o123": "\"Nie pozjadałem wszystkich rozumów.\nRobie to, co uważam za dobre\".",
+    "n124": "Talar",
+    "o124": "\"No, to jak kurwa będzie? Robimy\ninteres?\"",
+    "n125": "Biedna Pierdolona Piechota",
+    "o125": "\"Z werbunku? Dawać papiery! Czego\nkurwa, stoisz jeden z drugim? W lewo\nzwrot!\"",
+    "n126": "Redański piechur",
+    "o126": "\"Dla Redanii wszystko. Znaczy, o ile żołd\nna czas dostanię\"",
+    "n127": "Redański piechur",
+    "o127": "\"Dla Redanii wszystko. Znaczy, o ile żołd\nna czas dostanię\"",
+    "n128": "Mistrz Oblężeń z Kaedwen",
+    "o128": "\"Przekalibrujcie kąt ramienia o pięć\nstopni!\"\n\"Przeka-,  kurwa, -co?\"",
+    "n2001": "Emhyr var Emreis Jeż z Erlenwaldu",
+    "o2001": "\"Niebo nie płakało, gdy zabrali mi\nPawette\".",
+    "u2001": "Znajdź w swojej talii kartę Deszcz i natychmiast ją zagraj.",
+    "n2002": "Emhyr var Emreis Cesarz Nilfgaardu",
+    "o2002": "\"Nie interesują mnie twoje przesłaniki.\nOczekikję wyników\".",
+    "u2002": "Obejrzyj trzy losowe karty z ręki przeciwnika",
+    "n2003": "Emhyr var Emreis Biały Płomień Tańczący na Kurhanach Wrogów",
+    "o2003": "\"Miecz jest raptem jednym z narzędzi w\ndyspozycji cesarza\".",
+    "u2003": "Blokuję umiejętności dowódcy twojego przeciwnika.",
+    "n2004": "Emhyr var Emreis Pan Południa",
+    "o2004": "\"Nie jestem znany ze swojej cierpliwości.\nPoczyń, prosze, kroki, abym nie być znanym\nz braku głowy na karku\".",
+    "u2004": "Wybierz kartę ze stosu kart odrzuconych twojego przeciwnika.",
+    "n2005": "Emhyr var Emreis Najeźca Północy",
+    "o2005": "\"Cesarze władają imperium, ale dwiem\nrzeczami rządzić nie mogą swojim\nsercem i swojim czasie\".",
+    "u2005": "Gdy gracz przywraca jednostkę na pole bitwy, przywrócona zostaje losowa jednostka. Dotyczy obu graczy.",
+    "n201": "Letho z Gulety",
+    "o201": "\"Czekam na tych, którzy chcą mnie zabić\".",
+    "n202": "Menno Coehoorn",
+    "o202": "\"Albo wrócicie z rekonesansu z\ninformacją o formacji wroga - albo was\npowieszę\".",
+    "n203": "Morvran Voorhis",
+    "o203": "\"A ty kto? Też jakiś balwierz?\"\n\"Nie Morvran Voorhis. Dowódca dywizji\nAlba\".",
+    "n204": "Tibor Eggebracht",
+    "o204": "\"Naprzód, Alba! Niech żyje cesarz!\"",
+    "n205": "Nilfgaardzki łucznik",
+    "o205": "\"Zawsze celuję w kolano\".",
+    "n206": "Nilfgaardzki łucznik",
+    "o206": "\"Zawsze celuję w kolano\".",
+    "n207": "Wielki Ognisty Skorpion",
+    "o207": "\"W Zerrikanii wszystko jest takie\nwielkie?\"",
+    "n208": "Stefan Skellen",
+    "o208": "\"Blizna na twarzy przyszłej cesarzowej\nstanowi moje największe osiągnięcie\".",
+    "n209": "Shilard Fitz-Oesterlen",
+    "o209": "\"Wojna to tylko krew i wrzaski. Bieg\nhistorii wytycza  dyplomacja\".",
+    "n210": "Assire var Anahid",
+    "o210": "\"Nilfgaardzcy czarodzieje mają do wyboru\nserwilizm - lub szafot\".",
+    "n211": "Fringilla Vigo",
+    "o211": "\"Ach, miło rzucić wreszcie jakieś\nzaklęcie...\"",
+    "n212": "Cahir Mawr Dyffryn aep Ceallach",
+    "o212": "\"Poszukiwany za dezercję, raptus puellae,\nkradzież i fałszowanie dokumentów\".",
+    "n213": "Saper",
+    "o213": "\"W odpowiednich rękach poziomica może\nbyć zabójczą bronią\".",
+    "n214": "Renuald aep Matsen",
+    "o214": "\"Żołnierze brygady impera nie boją sie\nniczego... Z wyjątkiem Renualda aep\nMatsena\".",
+    "n215": "Zerrikański Ognisty Skorpion",
+    "o215": "\"Zerrikania słynie z swoich skorpionów\".",
+    "n216": "Młody emisariusz",
+    "o216": "\"Szpieg to trochę zbyt dużo powiedziane.\nJestem raczej obserwatorem\".",
+    "n217": "Młody emisariusz",
+    "o217": "\"Szpieg to trochę zbyt dużo powiedziane.\nJestem raczej obserwatorem\".",
+    "n218": "Cynthia",
+    "o218": "\"Talent Cynthii jest olbrzymi. Trzeba jej\nkrótszej smyczy\".",
+    "n219": "Rainfarn",
+    "o219": "\"Ten Rainfarn... On sie kiedyś uśmiecha?\"\n\"Mhm. Jak kogoś zabije\".",
+    "n220": "Vanhemar",
+    "o220": "\"Lubie bawić się ogniem. Zwłaszcza z\nNordlingami\".",
+    "n221": "Vattier de Rideaux",
+    "o221": "\"Nie ma problemu, którego nie da sie\nrozwiązać skrytobójstwem\".",
+    "n222": "Moeteisen",
+    "o222": "\"Wiesz co jest największą bronią\nNilfgaardu? Dyscyplina\".",
+    "n223": "Zdezelowana mangonela",
+    "o223": "\"To badziewie jeszcze działa?!\"\n\"Zależy, co przez to rozumiesz...\"",
+    "n224": "Puttkammer",
+    "o224": "\"Zatruć studnie? Ależ... To by było\nniehonorowe!\"",
+    "n225": "Brygada Impera",
+    "o225": "\"Brygada Impera nigdy sie nie poddaje.\nNigdy\".",
+    "n226": "Albrich",
+    "o226": "\"Kula ognia? Oczywiscie. Co tylko Wasza\nCesarska Mość sobie życzy\".",
+    "n227": "Sweers",
+    "o227": "\"Jazda do roboty, chamy!\"",
+    "n228": "Vreemde",
+    "o228": "\"Vreemde znany był z nieugiętego\ncharakteru. I okrucieństwa\".",
+    "n229": "Kawaleria Nauzicaa",
+    "o229": "\"Ci jeźdźcy... To Dziki Gon?\"\n\"Nie to brygada kawalerii Nausica\".",
+    "n230": "Wsparcie łuczników",
+    "o230": "\"Szkolenie? Proszę bardzo. Strzelasz\nostrym do przodu\".",
+    "n231": "Wsparcie łuczników",
+    "o231": "\"Szkolenie? Proszę bardzo. Strzelasz\nostrym do przodu\".",
+    "n232": "Wsparcie oblężnicze",
+    "o232": "\"Nigdy nie chybiam dwa razy z rzędu.\"",
+    "n3001": "Francesca Findabair Elfka czystej krwi",
+    "o3001": "\"Znowu jesteśmy Ludem, nie\nwygnańcami. A popiół użyźnia\".",
+    "u3001": "Znajdź w swojej talii kartę Trzaskający Mróz i natychmiast ją zagraj.",
+    "n3002": "Francesca Findabair Stokrotka z Dolin",
+    "o3002": "\"Powszechnei uważa się ją za\nnajpiękniejszą kobietę świata\".",
+    "u3002": "Weź o jedną kartę więcej na początku bitwy.",
+    "n3003": "Francesca Findabair Najpiękniejsza kobieta na świecie",
+    "o3003": "\"Komanda muszą nadal prowadzić\nwalkę\".",
+    "u3003": "Podwaja siłę twoich jednostek dalekiego zasięgu (o ile w ich rzędzie nie ma już Rogu Dowódcy).",
+    "n3004": "Francesca Findabair Królowa Dol Blathanna",
+    "o3004": "\"Wszystko ma swoją cenę. Wojna\nwymaga ofiar. Pokój, jak się okazuje,\nrównież\".",
+    "u3004": "Zniszcz najsilniejszą jednostkę/ki bliskiego starcia twojego przeciwnika, jeśli suma siły jego jednostek bliskiego starcia wynosi 10 lub więcej.",
+    "n3005": "Francesca Findabair Nadzieja Dol Blathanna",
+    "o3005": "\"Daede sian caente, Aen Seidhe en'allane\nael coeden...\".",
+    "u3005": "Przesuwa jednostki ze zdolnością Zręczności do rzędóow, które maksymalizują ich siłę. (jednostki w optymalnych miejscach nie zostaną przesunięte).",
+    "n301": "Eithné",
+    "o301": "\"Bądź pozdrowienia, Srebrnooka Eithné,\nPani Brokilonu!\"",
+    "n302": "Saesenthessis",
+    "o302": "\"Wielu z nas nie zobaczy jutrzenki. A my\nbędziemy pielęgnować ich groby\".",
+    "n303": "Isengrim Faoiltiarna",
+    "o303": "\"Jak mało który ludziom za skórę zalazł.\nWielka cena jest za jego głowę\".",
+    "n304": "Iorveth",
+    "o304": "\"Kurewsko celny jak na faceta z jednym\nokiem\".",
+    "n305": "Milva",
+    "o305": "\"Jestem głupia, prosta dziewucha ze wsi.\nAle z łuku strzelam, jak nikt\".",
+    "n306": "Schirrú",
+    "o306": "",
+    "n307": "Dennis Cranmer",
+    "o307": "\"Wiem, jak wykonywać rozkazy, obejdę\nsię bez pouczeń\".",
+    "n308": "Ida Emean aep Sivney",
+    "o308": "\"Ida Emean aep Sivney. Jak zwykle\ntajemnicza\".",
+    "n309": "Filavandrel aén Fidháil",
+    "o309": "\"Jestem Filavandrel aén Fidháil ze\nSrebnych Wież, z rodu Feleaornów z\nBiałych Okrętów\".",
+    "n310": "Yaevinn",
+    "o310": "\"Znam ludzi na wylot - jesteście równie\nskomplikowani jak konstrukcja cepa\".",
+    "n311": "Barcayl Els",
+    "o311": "\"Ze śpiewem na ustach! Ale gromko, żeby\ntamci ze strachu se pludry obsrali!\"",
+    "n312": "Zwiadowca z Dol Blathanna",
+    "o312": "\"Nosy mają jak psy gończe. Oczy jak\nsokoły. A serca z lodu\".",
+    "n313": "Zwiadowca z Dol Blathanna",
+    "o313": "\"Nosy mają jak psy gończe. Oczy jak\nsokoły. A serca z lodu\".",
+    "n314": "Zwiadowca z Dol Blathanna",
+    "o314": "\"Nosy mają jak psy gończe. Oczy jak\nsokoły. A serca z lodu\".",
+    "n315": "Hevekarskie wsparcie",
+    "o315": "\"Walczę dla tych, którzy więcej zapłacą.\nAlbo tych, których łatwiej okraść\".",
+    "n316": "Hevekarskie wsparcie",
+    "o316": "\"Walczę dla tych, którzy więcej zapłacą.\nAlbo tych, których łatwiej okraść\".",
+    "n317": "Hevekarskie wsparcie",
+    "o317": "\"Walczę dla tych, którzy więcej zapłacą.\nAlbo tych, których łatwiej okraść\".",
+    "n318": "Bryada Vrihedd",
+    "o318": "\"Jak przetłumaczyć słowo Vrihedd? Nie\nwiem. Ale oznacza kłopoty\".",
+    "n319": "Bryada Vrihedd",
+    "o319": "\"Jak przetłumaczyć słowo Vrihedd? Nie\nwiem. Ale oznacza kłopoty\".",
+    "n320": "Obrońcy Mahakamu",
+    "o320": "\"Walka z krasnoludami z Mahakamu... To\njakby żużel żuć\".",
+    "n321": "Obrońcy Mahakamu",
+    "o321": "\"Walka z krasnoludami z Mahakamu... To\njakby żużel żuć\".",
+    "n322": "Obrońcy Mahakamu",
+    "o322": "\"Walka z krasnoludami z Mahakamu... To\njakby żużel żuć\".",
+    "n323": "Obrońcy Mahakamu",
+    "o323": "\"Walka z krasnoludami z Mahakamu... To\njakby żużel żuć\".",
+    "n324": "Obrońcy Mahakamu",
+    "o324": "\"Walka z krasnoludami z Mahakamu... To\njakby żużel żuć\".",
+    "n325": "Kadet Vrihedd",
+    "o325": "\"Zamordowałeś jeńców, choć nie dostałeś\ntakiego rozkazu... Dobra robota\".",
+    "n326": "Łucznik z Dol Blathanna",
+    "o326": "\"Jeszcze krok, dh'oine, a wpakuję ci\nstrzałe między oczy\".",
+    "n327": "Ciran aep Easnillien",
+    "o327": "\"Bloede dh'oine!\"",
+    "n328": "Krasnolud Harcownik",
+    "o328": "\"Całe życie robiłem z kilofem, to i z\nmieczem sobie poradzę\".",
+    "n329": "Krasnolud Harcownik",
+    "o329": "\"Całe życie robiłem z kilofem, to i z\nmieczem sobie poradzę\".",
+    "n330": "Krasnolud Harcownik",
+    "o330": "\"Całe życie robiłem z kilofem, to i z\nmieczem sobie poradzę\".",
+    "n331": "Toruviel",
+    "o331": "\"Chętnie pchnęłabym cię z bliska, patrząc\nw oczy. Ale śmierdzisz, człowieku\".",
+    "n332": "Elfi harcownik",
+    "o332": "\"Skończy już tańcować, długouchu jebany,\nbo trafić nie mogę!\"",
+    "n333": "Elfi harcownik",
+    "o333": "\"Skończy już tańcować, długouchu jebany,\nbo trafić nie mogę!\"",
+    "n334": "Elfi harcownik",
+    "o334": "\"Skończy już tańcować, długouchu jebany,\nbo trafić nie mogę!\"",
+    "n335": "Riordain",
+    "o335": "\"Jeśli wpadnie na oddział Riordaina,\npoderżnij sobie od razu gardło. On\ntorturuje. Długo\".",
+    "n336": "Havekarski medyk",
+    "o336": "\"Opatrzę was, opatrzę. Ale za\nodpowidnią opłatą\".",
+    "n337": "Havekarski medyk",
+    "o337": "\"Opatrzę was, opatrzę. Ale za\nodpowidnią opłatą\".",
+    "n338": "Havekarski medyk",
+    "o338": "\"Opatrzę was, opatrzę. Ale za\nodpowidnią opłatą\".",
+    "n4001": "Eredin Bréacc Glas Król Dzikiego Gonu",
+    "o4001": "\"Va faill, luned\".",
+    "u4001": "Wybierz dowolną karte pogody ze swojej talii i natychmiast ją zagraj.",
+    "n4002": "Eredin Bréacc Glas\nDowódca Czerwonych Jeźdźców",
+    "o4002": "\"Król Goun śmieje się, kłapią przegniłe\nzęby nad zardzewiałym kołnierzem zbroi\".",
+    "u4002": "Podwój siłę wszystkich swoich jednostek bliskiego starcia (o ile w ich rzędzie nie ma już Rogu Dowódcy).",
+    "n4003": "Eredin Bréacc Glas Władca Tir ná Lia",
+    "o4003": "\"Im byli bliżej, tym piękno tego miejsca\nsilniej chwytało za serce\".",
+    "u4003": "Odrzuć dwie karty, a następnie wybierz jedną dowolną kratę ze swojej talii.",
+    "n4004": "Eredin Bréacc Glas Zabujca Auberona",
+    "o4004": "\"Czerwpni Jeźdżcy zdołają doścignąć cięn\nawet w odchłani czasów i  miejsc\".",
+    "u4004": "Weź karte ze stosu kart odrzuconych.",
+    "n4005": "Eredin Bréacc Glas Zdradziecki",
+    "o4005": "\"Bo się tobą bawię\".",
+    "u4005": "Pasywna - podwaja siłę kart Szpiegów obu graczy.",
+    "n401": "Draug",
+    "o401": "\"Generał nie pogodził się z przegraną.\nZginą, ale walczył dalej\".",
+    "n402": "Imlerith",
+    "o402": "\"Imlerith...? Lepiej od razu sie poddajmy\".",
+    "n403": "Leszy",
+    "o403": "\"W tym lesie sie nie poluje. Nigdy. Choćby\nwieś umierała z głodu\".",
+    "n404": "Kejran",
+    "o404": "\"Ten pień tam, z lewej... On sie rusza!\"\n\"To nie pień. To macka\".",
+    "n405": "Królewicz ropuch",
+    "o405": "\"Czy pocałunek go odczaruje? Nie wiem,\nnikt nie próbował\".",
+    "n406": "Żywiołak ziemi",
+    "o406": "\"Jak przeżyć spotkanie z żywiołakiem\nziemi? Proste. Uciekać, ile sił w nogach\".",
+    "n407": "Bies",
+    "o407": "\"Bies wygląda trochę jak jeleń. Wielki,\nwkurwiony jeleń\".",
+    "n408": "Żywiołak ognia",
+    "o408": "\"No, teraz to się zrobi gorąco\".",
+    "n409": "Olbrzymi krabopająk",
+    "o409": "\"To... To się rusza!\"",
+    "n410": "Wiedzma: Kuchta",
+    "o410": "\"Wiem, co mówię. W tej zupie pływają\noczy! Nie oka!\"",
+    "n411": "Wiedzma: Prządka",
+    "o411": "\"Czuję twój ból, widzę twój starch\".",
+    "n412": "Wiedzma: Szepciucha",
+    "o412": "\"Hi hi hi hi hi hi hi!\"",
+    "n413": "Widłogon",
+    "o413": "\"Widłogon... Dobre sobie. Raczej, kurwa,\nmieczogon!\".",
+    "n414": "Morowa dziewica",
+    "o414": "\"Chorzy majaczyli o pokrytej liszajami\nkobiecie otoczonej przez oszalałe\nszczury...\"",
+    "n415": "Gryf",
+    "o415": "\"Gryfy lubią pomęczyć. Jeść żywcem po\nkawałku\".",
+    "n416": "Wilkołak",
+    "o416": "\"Nie taki wilk straszny, jak go malują. Za\nto wilkołak jak najbardziej\".",
+    "n417": "Przeraza",
+    "o417": "\"Skąd ta nazwa? Poczekaj, aż ją\nzobaczysz\".",
+    "n418": "Lodowy Gigant",
+    "o418": "\"Uciekłem w życiu jeden raz. Przed\nlodowym gigantem. I nawet się tego nie\nwstydzę\".",
+    "n419": "Baba cmentarna",
+    "o419": "\"Uważaj... Leziesz po trupach. Smacznych\ntrupach.... Hi, hi\".",
+    "n420": "Wampir: Katakan",
+    "o420": "\"Melitele, Matko, uchroń nas ode złego\nnade wszystko zaś od szponów\nkatakana\".",
+    "n421": "Poroniec",
+    "o421": "\"Mogiła jest rozkopana... Znaczy, poroniec\nwyszedł na żer\".",
+    "n422": "Krabopająk",
+    "o422": "\"Pół krab, pół pająk. Słowem,\nskurwysyn\".",
+    "n423": "Krabopająk",
+    "o423": "\"Pół krab, pół pająk. Słowem,\nskurwysyn\".",
+    "n424": "Krabopająk",
+    "o424": "\"Pół krab, pół pająk. Słowem,\nskurwysyn\".",
+    "n425": "Wampir: Ekimma",
+    "o425": "\"Ekimma to taki jakby nietiperz... Tyle, że\nwielkości człowieka\".",
+    "n426": "Wampir: Fleder",
+    "o426": "\"Łysa głowa, szpiczaste uszy, skóra\npokryta brodawkami... Przystojniaczek.\"",
+    "n427": "Wampir: Garkain",
+    "o427": "\"Nic nie chroni przed garkainem. Ani\nświęte znak, ani czosnek, ani osinowy\nkołek",
+    "n428": "Wampir: Bruxa",
+    "o428": "\"Spod burzy splątanych włosów\nbłyszczały ogromne oczy koloru\nantracytów...\"",
+    "n429": "Endriaga",
+    "o429": "\"Do lasu lepiej teraz nie zachodzić.\nEndriagi się wyroiły.\"",
+    "n430": "Harpia",
+    "o430": "\"Schowajcie te błyskotki, pani. Bo jeszcze\nharpie się zlecą\".",
+    "n431": "Kuroliszek",
+    "o431": "\"Mierzy bezbłędnie między kręgi lub w\naortę. Jeden cios i jesteś martwy\".",
+    "n432": "Gargulec",
+    "o432": "\"Mnie się zdaje, czy ten rzygacz wodzi za\nnami wzrokiem?\"",
+    "n433": "Harpia Celaeno",
+    "o433": "\"Zwykle harpie żywią się padliną. A\nCelaeno - snami\".",
+    "n434": "Mglak",
+    "o434": "\"Jak widzisz światło we mgle, zawracaj.\nNatychmiast\".",
+    "n435": "Wiwerna",
+    "o435": "\"To było coś, co żyło tylko po to, by\nzabijać\"",
+    "n436": "Nekker",
+    "o436": "\"Małe, szybkie i wredne\".",
+    "n437": "Nekker",
+    "o437": "\"Małe, szybkie i wredne\".",
+    "n438": "Nekker",
+    "o438": "\"Małe, szybkie i wredne\".",
+    "n439": "Ghul",
+    "o439": "\"Chodzą ghule koło drogi, zeżrą ręce,\nzeżrą nogi\".",
+    "n440": "Ghul",
+    "o440": "\"Chodzą ghule koło drogi, zeżrą ręce,\nzeżrą nogi\".",
+    "n441": "Ghul",
+    "o441": "\"Chodzą ghule koło drogi, zeżrą ręce,\nzeżrą nogi\".",
+    "n5001": "Król Bran",
+    "o5001": "\"Nikt nie zastąpi Brana. Moge jedynie\npróbować.\"",
+    "u5001": "Pod wpływem złych warunków atmosferycznych, jednostki tracą tylko połowę\nswojej siły bojowej",
+    "n5002": "Crach an Craite",
+    "o5002": "\"Król musi być madry. Król musi cieszyć\nsię szacunkiem. Król miusi mieć jaja\".",
+    "u5002": "Karty odrzucone każdego z graczy zostają przetasowane i przywrócone do talii.",
+    "n501": "Olaf",
+    "o501": "\"Wielu próbowało pokonać Olafa. Nie\nopowiedzą ci o tym, bo nie żyją\"",
+    "n502": "Hjalmar",
+    "o502": "\"Zamiast użalać się nad poległymi, lepiej\nwypijmy za ich pamięć!\"",
+    "n503": "Cerys",
+    "o503": "Chodź, już ja ci pokaże Przepióreczkę...",
+    "n504": "Myszowór",
+    "o504": "\"Tylko ignoranci bagatelizują znaczenie\nmitów.\"",
+    "n505": "Lugos Szalony",
+    "o505": "\"WAAAAAAAAAAGH!!!!\"",
+    "n506": "Lugos Siny",
+    "o506": "\"Zaraz porzygam się z nudów.\"",
+    "n507": "Wojownik klanu Craite",
+    "o507": "\"Przyniosę klanowi Craite chwale, a moje\nimię będą sławić w pieśniach!\"",
+    "n508": "Drakkar wojenny",
+    "o508": "\"Mówi się, że kiedy drakkary wypływają\nna rejzę, serce Hemdalla rośnie.\"",
+    "n509": "Łucznik klanu Brokvar",
+    "o509": "\"Trafisz w pędzący cel z dwustu kroków?\nJa też. W czasie sztormu.\"",
+    "n510": "Pirat klanu Dimun",
+    "o510": "\"W ich oczach widzę starch. Boją sie... Za\nmną! Za klan Dimun!\"",
+    "n511": "Holger Czarna Ręka",
+    "o511": "\"A teraz wypijemy za to, żeby cesarzowi\nNilfgaardu kutas nigdy więcej nie stanął!\"",
+    "n512": "Donar an Hindar",
+    "o512": "\"Zwołałem rade jarlów na twoje żądanie.\nPrzedstaw swoje racje.\"",
+    "n513": "Udarlyk",
+    "o513": "\"Haaaa! Za mną, kto odważny!\"",
+    "n514": "Svanrige",
+    "o514": "\"Cesarz też miał go za króla z przypadku.\nDo czasu.\"",
+    "n515": "Berserker",
+    "o515": "\"Zabić, zdeptać, rozerwać!\"",
+    "n516": "Płatnerz klanu Torrdaroch",
+    "o516": "\"Wyklepie się.\"",
+    "n517": "Sklad klanu Heymaey",
+    "o517": "\"Czyny wojowników klanów Heymeay\nprzejdą do wieczności.\"",
+    "n518": "Lekki Drakkar",
+    "o518": "\"Uciec im? Na wodach skellige?\nPowodzenia.\"",
+    "n519": "Tarczowniczka klanu Drummond",
+    "o519": "\"Rozbiją się o nasze tarcze jak morze o\nbrzeg.\"",
+    "n520": "Tarczowniczka klanu Drummond",
+    "o520": "\"Rozbiją się o nasze tarcze jak morze o\nbrzeg.\"",
+    "n521": "Tarczowniczka klanu Drummond",
+    "o521": "\"Rozbiją się o nasze tarcze jak morze o\nbrzeg.\"",
+    "n522": "Draig Bon-Dhu",
+    "o522": "\"Posłuchaj sagi o bohaterskich czynach\nwojowników Craite.\"",
+    "n523": "Birna Bran",
+    "o523": "\"Skellige potrzebuje silnego króla Bez\nwzględu na konsekwencje.\"",
+    "n524": "Młody berserk",
+    "o524": "\"Wperdol?\"",
+    "n525": "Kambi",
+    "o525": "\"Kiedy przyjdzie czas Kambi zapieje i\nostrzeże Hemdalla.\"",
+    "n526": "Hemdal",
+    "o526": "\"Kiedy nadejdzie Czas Białego Mrozu\nHemdall wezwie nas do walki.\"",
+    "n527": "Przemieniony Vildkaarl",
+    "o527": "Raz w życiu widziałem jak walczą... I\nwięcej nie chce.",
+    "n528": "Przemieniony Młody Vildkaarl",
+    "o528": "Arrrgh!"
+  }
 }

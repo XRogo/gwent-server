@@ -1,13 +1,18 @@
 import { initSelection, getSelectedDeck, getSelectedLeader, getUnitCardCount, updatePositionsAndScaling } from './selection_card.js';
 import { initGameBoard, renderAll } from './game_board.js';
+import { applyTranslations, messages, t } from './i18n.js';
+import { localizeGameData } from './localization.js';
 
 document.addEventListener('DOMContentLoaded', () => {
+    localizeGameData();
+    applyTranslations();
+
     const cardSelectionScreen = document.getElementById('cardSelectionScreen');
     const gameScreen = document.getElementById('gameScreen');
     const urlParams = new URLSearchParams(window.location.search);
     const gameCode = urlParams.get('code');
 const isP1 = urlParams.get('host') === 'true';
-const nick = urlParams.get('nick') || localStorage.getItem('nickname') || (isP1 ? 'Gospodarz' : 'Gość');
+const nick = urlParams.get('nick') || localStorage.getItem('nickname') || t(isP1 ? 'game.player.host' : 'game.player.guest');
     const socket = typeof io !== 'undefined'
         ? io({ auth: { nickname: nick } })
         : null;
@@ -55,13 +60,15 @@ if (socket && gameCode) {
         if (data.token) saveGameToken(gameCode, data.token);
     });
 
-    socket.on('join-error', (msg) => {
-        alert(msg || 'Nie można dołączyć do lobby');
+    socket.on('join-error', (msg, errorCode) => {
+        const localizedMessage = messages.game.errors[errorCode];
+        alert(typeof localizedMessage === 'string' ? localizedMessage : (msg || t('game.errors.join')));
         window.location.href = '/';
     });
 
-    socket.on('session-taken', (msg) => {
-        alert(msg || 'Sesja przejęta przez inne połączenie.');
+    socket.on('session-taken', (msg, errorCode) => {
+        const localizedMessage = messages.game.errors[errorCode];
+        alert(typeof localizedMessage === 'string' ? localizedMessage : (msg || t('game.errors.sessionTaken')));
         window.location.href = '/';
     });
 
@@ -92,9 +99,9 @@ if (socket && gameCode) {
 
             let textHtml = '';
             if (isReadyStatus) {
-                textHtml = `Czekanie na gotowość przeciwnika ${getSecondsHtml(currentCountdownSeconds)}`;
+                textHtml = t('game.ready.waiting', { time: getSecondsHtml(currentCountdownSeconds) });
             } else {
-                textHtml = `Przeciwnik jest gotowy, za ${getSecondsHtml(currentCountdownSeconds)} rozpoczęcie gry`;
+                textHtml = t('game.ready.starting', { time: getSecondsHtml(currentCountdownSeconds) });
             }
 
             if (!countdownItem) {
@@ -268,7 +275,7 @@ if (socket && gameCode) {
             goToGameButton.disabled = false;
             goToGameButton.classList.remove('disabled');
         }
-        goToGameButton.innerText = "Rozpocznij grę";
+        goToGameButton.innerText = t('game.buttons.start');
     }
     window.updateGoToGameButton = updateGoToGameButton;
     updateGoToGameButton();
@@ -297,11 +304,11 @@ if (socket && gameCode) {
 
             // Mark as ready
             socket.emit('player-ready', { gameCode, isPlayer1: isP1, isReady: true });
-            btn.innerText = "Anuluj";
+            btn.innerText = t('game.buttons.cancel');
         } else {
             // Cancel ready
             socket.emit('player-ready', { gameCode, isPlayer1: isP1, isReady: false });
-            btn.innerText = "Rozpocznij grę";
+            btn.innerText = t('game.buttons.start');
             updateGoToGameButton();
         }
         updateCountdownNotification();
@@ -314,7 +321,7 @@ if (socket && gameCode) {
 
         if (window.saveDeck) {
             window.saveDeck(factionId, currentLeader ? currentLeader.numer : null, currentDeckCards.map(c => c.numer));
-            showSelectionNotification('Zapisano talię w pamięci lokalnej', 3000);
+            showSelectionNotification(t('game.notifications.deckSaved'), 3000);
         }
     };
 

@@ -29,7 +29,7 @@
         <div id="cardSelectionScreen" style="display: block;">
             <div class="faction-info">
                 <div class="faction-header">
-                    <img class="faction-shield" src="" alt="Faction Shield">
+                    <img class="faction-shield" src="" data-i18n-alt="selection.factionShield">
                     <span class="faction-name"></span>
                 </div>
                 <span class="faction-ability"></span>
@@ -60,16 +60,16 @@
             <div class="page-right"></div>
             <div class="faction-prev-name"></div>
             <div class="faction-next-name"></div>
-            <img class="page-indicator-dot" src="assets/wybor/strona.webp" alt="Strona">
+            <img class="page-indicator-dot" src="assets/wybor/strona.webp" data-i18n-alt="selection.pageIndicator">
 
-            <div class="collection-title">Kolekcja kart</div>
-            <div class="deck-title">Karty w talii</div>
-            <div class="collection-filter-name">WSZYSTKIE KARTY</div>
-            <div class="deck-filter-name">WSZYSTKIE KARTY</div>
+            <div class="collection-title" data-i18n="selection.collectionTitle"></div>
+            <div class="deck-title" data-i18n="selection.deckTitle"></div>
+            <div class="collection-filter-name" data-i18n="selection.filters.all"></div>
+            <div class="deck-filter-name" data-i18n="selection.filters.all"></div>
 
             <div class="leader-card"></div>
-            <button id="saveDeckButton">Zapisz talię</button>
-            <button id="goToGameButton">Rozpocznij grę</button>
+            <button id="saveDeckButton" data-i18n="selection.saveDeck"></button>
+            <button id="goToGameButton" data-i18n="game.buttons.start"></button>
             <div id="selectionNotificationArea" class="selection-notification-area"></div>
         </div>
 
@@ -129,11 +129,11 @@
     <script src="/accountSync.js"></script>
     <script src="deckStorage.js"></script>
     <script src="music.js"></script>
-    <button type="button" id="fullscreenButton" class="fullscreen-btn" aria-label="Włącz pełny ekran">
+    <button type="button" id="fullscreenButton" class="fullscreen-btn" data-i18n-aria-label="game.fullscreen">
         <img src="/asset/full_scren_on.webp" alt="">
     </button>
     <script src="/fullscreen.js"></script>
-    <script src="connectionUI.js"></script> 
+    <script type="module" src="connectionUI.js"></script>
     <script type="module" src="game.js"></script>
 </body>
 

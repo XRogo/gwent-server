@@ -7,6 +7,19 @@ try {
     cardsSource = cardsSource.replace('export default cards;', 'return cards;');
     const getCards = new Function(cardsSource);
     cards = getCards();
+    const polishLocale = JSON.parse(fs.readFileSync(
+        __dirname + '/public/tryby/klasyczny_gwint/locales/pl.json',
+        'utf8'
+    ));
+    cards.forEach(card => {
+        const name = polishLocale.cards && polishLocale.cards[`n${card.numer}`];
+        const description = polishLocale.cards && polishLocale.cards[`o${card.numer}`];
+        if (typeof name !== 'string' || typeof description !== 'string') {
+            throw new Error(`Missing Polish card text for card ${card.numer}`);
+        }
+        card.nazwa = name;
+        card.opis = description;
+    });
     console.log(`[CLASSIC SERVER] Loaded ${cards.length} cards from cards.js`);
 } catch (e) {
     console.error('[CLASSIC SERVER] Failed to load cards.js', e);

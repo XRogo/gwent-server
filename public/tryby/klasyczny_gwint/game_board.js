@@ -10,6 +10,7 @@ import { playFrostFx, syncFrostFx } from './frost_fx.js';
 import { playFogFx, syncFogFx } from './fog_fx.js';
 import { playRainFx, syncRainFx } from './rain_fx.js';
 import { playStormFx } from './storm_fx.js';
+import { t } from './i18n.js';
 import {
     animateLeaderFromDeck,
     animateOpponentLeaderFromDeck,
@@ -899,11 +900,11 @@ function tryAutoPass() {
 }
 
 const factionInfo = {
-    "1": { name: "Królestwa Północy", logo: "tpolnoc.webp", reverse: "polnoc_rewers.webp" },
-    "2": { name: "Cesarstwo Nilfgaardu", logo: "tnilfgaard.webp", reverse: "nilftgard_rewers.webp" },
-    "3": { name: "Scoia'tael", logo: "tscoiatael.webp", reverse: "scoia'tel_rewers.webp" },
-    "4": { name: "Potwory", logo: "tpotwory.webp", reverse: "potwory_rewers.webp" },
-    "5": { name: "Skellige", logo: "tskellige.webp", reverse: "skelige_rewers.webp" }
+    "1": { name: t('selection.factions.1.name'), logo: "tpolnoc.webp", reverse: "polnoc_rewers.webp" },
+    "2": { name: t('selection.factions.2.name'), logo: "tnilfgaard.webp", reverse: "nilftgard_rewers.webp" },
+    "3": { name: t('selection.factions.3.name'), logo: "tscoiatael.webp", reverse: "scoia'tel_rewers.webp" },
+    "4": { name: t('selection.factions.4.name'), logo: "tpotwory.webp", reverse: "potwory_rewers.webp" },
+    "5": { name: t('selection.factions.5.name'), logo: "tskellige.webp", reverse: "skelige_rewers.webp" }
 };
 // Konfiguracja fizycznych współrzędnych rzędów na planszy 4K (3840x2160)
 const rowCoords = {
@@ -976,7 +977,7 @@ function startMulliganCountdown(seconds) {
     const updateUI = () => {
         const timerUI = document.getElementById('powiek-timer');
         if (timerUI) {
-            timerUI.textContent = `Automatyczne zakończenia za: ${window.mulliganTimerSeconds}s`;
+            timerUI.textContent = t('game.mulligan.automaticEnd', { seconds: window.mulliganTimerSeconds });
             timerUI.style.display = 'block';
         }
     };
@@ -1385,7 +1386,7 @@ export function initGameBoard(socket, gameCode, isPlayer1, nick) {
     socket.on('wait-for-mulligan', (data) => {
         // Ty skończyłeś, czekasz na przeciwnika
         if (window.mulliganFinished) {
-            showPrzejscie('t06', { customOpis: "Czekasz na przeciwnika... {czas}", countDown: data.timeLeft });
+            showPrzejscie('t06', { customOpis: t('game.ready.waitingForOpponent', { time: '{czas}' }), countDown: data.timeLeft });
         }
     });
 
@@ -1456,7 +1457,7 @@ export function initGameBoard(socket, gameCode, isPlayer1, nick) {
                         });
                         if (window.hidePowiek) window.hidePowiek();
                     } else {
-                        alert(`Wybierz jeszcze ${2 - selectedToDiscard.length} kartę/y do odrzucenia.`);
+                        alert(t('game.mulligan.chooseMore', { count: 2 - selectedToDiscard.length }));
                     }
                 }
             });
@@ -2049,17 +2050,17 @@ function handleScoiaDecision(socket, gameCode, deciderId) {
 
         const title = document.createElement('div');
         title.id = 'scoia-decision-title';
-        title.textContent = 'Kto rozpoczyna grę?';
+        title.textContent = t('game.scoiatael.chooseStarter.title');
 
         const btnsBox = document.createElement('div');
 
         const btnFirst = document.createElement('button');
         btnFirst.className = 'scoia-btn';
-        btnFirst.textContent = 'Będę zaczynać ja';
+        btnFirst.textContent = t('game.scoiatael.chooseStarter.me');
 
         const btnSecond = document.createElement('button');
         btnSecond.className = 'scoia-btn';
-        btnSecond.textContent = 'Przeciwnik zaczyna';
+        btnSecond.textContent = t('game.scoiatael.chooseStarter.opponent');
 
         let timerText = document.createElement('div');
         timerText.id = 'scoia-decision-timer';
@@ -2073,7 +2074,7 @@ function handleScoiaDecision(socket, gameCode, deciderId) {
         document.body.appendChild(overlay);
 
         let timeLeft = 10;
-        timerText.textContent = `Pozostały czas: ${timeLeft}s`;
+        timerText.textContent = t('game.scoiatael.chooseStarter.timeLeft', { seconds: timeLeft });
 
         const makeDecision = (startFirst) => {
             if (scoiaTimerInterval) clearInterval(scoiaTimerInterval);
@@ -2086,7 +2087,7 @@ function handleScoiaDecision(socket, gameCode, deciderId) {
 
         scoiaTimerInterval = setInterval(() => {
             timeLeft--;
-            timerText.textContent = `Pozostały czas: ${timeLeft}s`;
+            timerText.textContent = t('game.scoiatael.chooseStarter.timeLeft', { seconds: timeLeft });
             if (timeLeft <= 0) {
                 makeDecision(Math.random() < 0.5); // Przypadkowy wybór po czasie
             }
@@ -2201,7 +2202,7 @@ function showOpponentPlayInfo(card, scale, boardLeft, boardTop) {
         titleText = variant?.nazwa || '';
         descText = variant?.opis || '';
     } else if (Number(card.pozycja) === 4) {
-        titleText = moce.zrecznosc?.nazwa || 'Zręczność';
+        titleText = moce.zrecznosc?.nazwa || t('powers.n.zrecznosc');
         descText = moce.zrecznosc?.opis || '';
     }
 
@@ -2375,7 +2376,7 @@ function renderProposedCard(overlay) {
         let titleText = '';
         let descText = '';
         if (isCardLeader) {
-            titleText = 'Zdolność Dowódcy';
+            titleText = t('game.leaderAbility');
             descText = card.umiejetnosc || '';
         } else if (card.moc) {
             const mocData = moce[card.moc];
@@ -2393,7 +2394,7 @@ function renderProposedCard(overlay) {
             titleText = variant?.nazwa || '';
             descText = variant?.opis || '';
         } else if (Number(card.pozycja) === 4) {
-            titleText = moce.zrecznosc?.nazwa || 'Zręczność';
+            titleText = moce.zrecznosc?.nazwa || t('powers.n.zrecznosc');
             descText = moce.zrecznosc?.opis || '';
         }
 
@@ -4035,7 +4036,7 @@ function renderPassIndicators(overlay) {
             el = document.createElement('div');
             el.id = id;
             el.className = 'persistent pass-indicator';
-            el.innerHTML = '<div class="pass-glow"></div><div class="pass-text">Pas</div>';
+            el.innerHTML = `<div class="pass-glow"></div><div class="pass-text">${t('game.pass')}</div>`;
             overlay.appendChild(el);
         }
         el.style.display = show ? 'flex' : 'none';
@@ -4043,11 +4044,11 @@ function renderPassIndicators(overlay) {
         el.style.top = `${centerY * scale + boardTop}px`;
         el.style.width = `${480 * scale}px`;     // promień 240 px
         el.style.height = `${100 * scale}px`;    // promień 50 px
-        const t = el.querySelector('.pass-text');
+        const passText = el.querySelector('.pass-text');
         const sh = Math.max(1, scale);
-        t.style.fontSize = `${68 * scale}px`;
-        t.style.letterSpacing = `${0.2 * scale}px`;
-        t.style.textShadow = `${sh}px ${sh}px 0 #000`;
+        passText.style.fontSize = `${68 * scale}px`;
+        passText.style.letterSpacing = `${0.2 * scale}px`;
+        passText.style.textShadow = `${sh}px ${sh}px 0 #000`;
     };
 
     // Gracz (my): napis "Pas" nad sumą pk
@@ -4338,9 +4339,9 @@ function showEndGameScreen(gameResult, myNick, oppNick) {
     inner.appendChild(resultImg);
 
     const resultTextMap = {
-        win: { text: 'ZWYCIĘSTWO!', color: '#d19c59' },
-        loss: { text: 'Porażka', color: '#9b2424' },
-        draw: { text: 'Remis', color: '#7b7b7b' }
+        win: { text: t('game.results.win'), color: '#d19c59' },
+        loss: { text: t('game.results.loss'), color: '#9b2424' },
+        draw: { text: t('game.results.draw'), color: '#7b7b7b' }
     };
     const rtInfo = resultTextMap[localResult];
     const resultText = document.createElement('div');
@@ -4398,9 +4399,9 @@ function showEndGameScreen(gameResult, myNick, oppNick) {
     };
 
     const headerY = 1262;
-    renderTableText('Runda 1', 1477, headerY, '#736f6f', 38, 'center');
-    renderTableText('Runda 2', 1949, headerY, '#736f6f', 38, 'center');
-    renderTableText('Runda 3', 2422, headerY, '#736f6f', 38, 'center');
+    renderTableText(t('game.results.round', { number: 1 }), 1477, headerY, '#736f6f', 38, 'center');
+    renderTableText(t('game.results.round', { number: 2 }), 1949, headerY, '#736f6f', 38, 'center');
+    renderTableText(t('game.results.round', { number: 3 }), 2422, headerY, '#736f6f', 38, 'center');
 
     const myY = 1417;
     renderTableText(myNick, 1100, myY, '#c29f5a', 45, 'right', fontBold);
@@ -4465,14 +4466,14 @@ function showEndGameScreen(gameResult, myNick, oppNick) {
         return btn;
     };
 
-    const rematchBtn = makeBtn('Rewanż', () => {
+    const rematchBtn = makeBtn(t('game.results.rematch'), () => {
         rematchBtn.disabled = true;
         rematchBtn.style.opacity = '0.6';
-        rematchBtn.textContent = 'Oczekiwanie...';
+        rematchBtn.textContent = t('game.results.waiting');
         window.socket.emit('request-rematch', { gameCode: gameCodeLocal, isPlayer1: isPlayer1Local });
     }, true);
 
-    const lobbyBtn = makeBtn('Powrót do lobby', () => {
+    const lobbyBtn = makeBtn(t('game.results.backToLobby'), () => {
         window.location.href = 'https://gwent-1vs1.uk';
     }, false);
 
@@ -4490,7 +4491,7 @@ function showEndGameScreen(gameResult, myNick, oppNick) {
                 text-shadow: 0 2px 4px #000;
                 animation: endTextSlide 0.4s ease backwards;
             `;
-            notice.textContent = 'Przeciwnik chce rewanżu!';
+            notice.textContent = t('game.results.opponentWantsRematch');
             inner.appendChild(notice);
         });
     }

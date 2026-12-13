@@ -544,7 +544,7 @@ function assignToGame(game, socket, nickname, preferredIsP1, forceReclaim, clien
         if (existing && existing.socketId && existing.socketId !== socket.id) {
             const old = io.sockets.sockets.get(existing.socketId);
             if (old && old.connected) {
-                old.emit('session-taken', 'Twoje miejsce zajęło inne połączenie.');
+                old.emit('session-taken', 'Twoje miejsce zajęło inne połączenie.', 'sessionTaken');
                 old.disconnect(true);
             }
         }
@@ -1042,29 +1042,29 @@ io.on('connection', (socket) => {
         const game = games[gameCode];
 
         if (!game) {
-            socket.emit('join-error', 'Gra o tym kodzie nie istnieje!');
+            socket.emit('join-error', 'Gra o tym kodzie nie istnieje!', 'gameNotFound');
             return;
         }
         if (gameCode === 'TEST' || game.isPublic) {
-            socket.emit('join-error', 'Użyj innego trybu dla tej gry.');
+            socket.emit('join-error', 'Użyj innego trybu dla tej gry.', 'differentMode');
             return;
         }
 
         if (game.inviteReservation &&
             (!socket.data.account || socket.data.account.id !== game.inviteReservation.accountId)) {
-            socket.emit('join-error', 'Lobby zajęte.');
+            socket.emit('join-error', 'Lobby zajęte.', 'lobbyOccupied');
             return;
         }
         refreshConnectionFlags(game);
         if (game.p1 && game.p1.connected && isSocketAlive(game.p1.socketId)
             && game.p2 && game.p2.connected && isSocketAlive(game.p2.socketId)) {
-            socket.emit('join-error', 'Gra jest już pełna!');
+            socket.emit('join-error', 'Gra jest już pełna!', 'gameFull');
             return;
         }
 
         const assigned = assignToGame(game, socket, nickname, null, false, clientToken);
         if (!assigned) {
-            socket.emit('join-error', 'Gra jest już pełna lub slot zablokowany!');
+            socket.emit('join-error', 'Gra jest już pełna lub slot zablokowany!', 'slotUnavailable');
             return;
         }
 
@@ -1107,7 +1107,7 @@ io.on('connection', (socket) => {
 
         const game = games[gameCode];
         if (!game) {
-            socket.emit('join-error', 'Lobby nie istnieje lub wygasło.');
+            socket.emit('join-error', 'Lobby nie istnieje lub wygasło.', 'lobbyExpired');
             return;
         }
 
@@ -1160,7 +1160,7 @@ io.on('connection', (socket) => {
 
         const assigned = assignToGame(game, socket, nickname, preferredIsP1, true, clientToken);
         if (!assigned) {
-            socket.emit('join-error', 'Nie można dołączyć – brak prawidłowego tokena lub gra pełna.');
+            socket.emit('join-error', 'Nie można dołączyć – brak prawidłowego tokena lub gra pełna.', 'invalidToken');
             return;
         }
 

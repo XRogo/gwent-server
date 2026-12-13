@@ -1,11 +1,11 @@
 Wybor Kart
- >>>>>
+ >>>>> wszystkie napisy / komunikaty pojawiające się w wyborze katrt
 
 Gra
- >>>
+ >>> wszystkie komunikaty jakies (napisy itp pojawiające się w grze)
  
 Przejścia
- opisy
+ opisy przejści
 
 Moce kart
  opis poszczególnych mocy i nazwy

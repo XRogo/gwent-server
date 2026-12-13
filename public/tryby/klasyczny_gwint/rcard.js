@@ -1,6 +1,7 @@
 import * as moce from './moce.js';
 import { krole } from './krole.js';
 import { getPowerImage, renderCardHTML } from './bcard_render.js';
+import { t } from './i18n.js';
 
 let powiekIndex = 0;
 let powiekDeck = [];
@@ -441,7 +442,7 @@ function buildPowiekDOM() {
         swapInfo.style.whiteSpace = 'nowrap';
         swapInfo.style.lineHeight = '1';
         swapInfo.style.zIndex = '300';
-        swapInfo.textContent = `Wybierz kartę, którą chcesz wymienić, ${completed}/2`;
+        swapInfo.textContent = t('game.mulligan.chooseCard', { count: completed });
         overlay.appendChild(swapInfo);
 
         const timerUI = document.createElement('div');
@@ -460,7 +461,7 @@ function buildPowiekDOM() {
         timerUI.style.textShadow = '2px 2px 4px #000, 0 0 10px #000';
         timerUI.style.zIndex = '300';
         if (window.mulliganTimerSeconds !== null && window.mulliganTimerSeconds !== undefined && window.mulliganTimerSeconds > 0) {
-            timerUI.textContent = `Automatyczne zakończenia za: ${window.mulliganTimerSeconds}s`;
+            timerUI.textContent = t('game.mulligan.automaticEnd', { seconds: window.mulliganTimerSeconds });
             timerUI.style.display = 'block';
         } else {
             timerUI.style.display = 'none';
@@ -908,7 +909,7 @@ function updateInfoBox(targetIdx) {
     let descText = '';
 
     if (isLeader) {
-        titleText = 'Zdolność Dowódcy';
+        titleText = t('game.leaderAbility');
         descText = card0.umiejetnosc || '';
     } else if (card0.moc) {
         const mocData = moce[card0.moc];
@@ -926,7 +927,7 @@ function updateInfoBox(targetIdx) {
         titleText = variant?.nazwa || '';
         descText = variant?.opis || '';
     } else if (Number(card0.pozycja) === 4) {
-        titleText = moce.zrecznosc?.nazwa || 'Zręczność';
+        titleText = moce.zrecznosc?.nazwa || t('powers.n.zrecznosc');
         descText = moce.zrecznosc?.opis || '';
     }
 
@@ -1177,7 +1178,7 @@ export function updateMulliganSwaps(count) {
     }
     const swapInfo = document.getElementById('powiek-swap-info');
     if (swapInfo) {
-        swapInfo.textContent = `Wybierz kartę, którą chcesz wymienić, ${count}/2`;
+        swapInfo.textContent = t('game.mulligan.chooseCard', { count });
     }
 }
 window.updateMulliganSwaps = updateMulliganSwaps;

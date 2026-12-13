@@ -1,4 +1,5 @@
-// connectionUI.js - Status połączenia z przeciwnikiem
+import { t } from './i18n.js';
+
 const ConnectionUI = {
     init(socket, gameCode, isPlayer1, currentNickname) {
         this.socket = socket;
@@ -22,7 +23,7 @@ const ConnectionUI = {
                 const b = document.createElement('div');
                 b.id = 'fs-restore-prompt';
                 b.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:100002;background:#c7a76e;border:2px solid #000;padding:10px 20px;color:#000;font-weight:bold;cursor:pointer;font-family:sans-serif;box-shadow:0 0 10px rgba(0,0,0,0.5);';
-                b.textContent = 'KLIKNIJ BY PRZYWRÓCIĆ PEŁNY EKRAN';
+                b.textContent = t('game.fullscreen');
                 b.onclick = () => { this.toggleFS(); b.remove(); };
                 document.body.appendChild(b);
                 setTimeout(() => { if(b.parentNode) b.remove(); }, 8000);
@@ -88,7 +89,7 @@ const ConnectionUI = {
 
         const text = document.createElement('div');
         text.id = 'connection-status-text';
-        text.textContent = 'Łączenie...';
+        text.textContent = t('game.connection.connecting');
         text.style.fontSize = `${isMobile ? '16px' : '24px'}`;
         text.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
 
@@ -125,7 +126,7 @@ const ConnectionUI = {
             const timeStr = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 
             if (this.status !== 'connected') {
-                this.text.textContent = `Łączenie... ${timeStr}`;
+                this.text.textContent = t('game.connection.connectingWithTime', { time: timeStr });
             }
         }, 1000);
     },
@@ -184,16 +185,16 @@ const ConnectionUI = {
         switch (status) {
             case 'connected':
                 this.dot.style.backgroundColor = '#2ecc71';
-                this.text.textContent = 'Połączono';
+                this.text.textContent = t('game.connection.connected');
                 break;
             case 'disconnected':
             case 'reconnecting':
                 this.dot.style.backgroundColor = '#ffde00';
-                this.text.textContent = 'Łączenie...';
+                this.text.textContent = t('game.connection.connecting');
                 break;
             case 'timeout':
                 this.dot.style.backgroundColor = '#e74c3c';
-                this.text.textContent = 'Rozłączono';
+                this.text.textContent = t('game.connection.disconnected');
                 setTimeout(() => { window.location.href = '/'; }, 15000);
                 break;
         }

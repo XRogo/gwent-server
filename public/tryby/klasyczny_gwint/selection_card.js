@@ -3,6 +3,7 @@ import { getDCardImage } from './cardImages.js';
 import { krole } from './krole.js';
 import { showPowiek } from './rcard.js';
 import { renderCardHTML } from './bcard_render.js';
+import { t } from './i18n.js';
 
 let currentPage = 1;
 let deck = [];
@@ -13,11 +14,11 @@ const GUI_WIDTH = 3840;
 const GUI_HEIGHT = 2160;
 
 const factions = [
-    { id: "1", name: "Królestwa Północy", shield: "assets/asety/tpolnoc.webp", ability: "Za każdym razem, kiedy wygrywasz bitwę, weź o jedną kartę więcej." },
-    { id: "3", name: "Scoia'tael", shield: "assets/asety/tscoiatael.webp", ability: "Zdecyduj, kto rozpoczyna rozgrywkę." },
-    { id: "5", name: "Skellige", shield: "assets/asety/tskellige.webp", ability: "W trzeciej rundzie dwie przypadkowe karty ze stosu kart odrzuconych wracają na stół." },
-    { id: "4", name: "Potwory", shield: "assets/asety/tpotwory.webp", ability: "Zatrzymaj losowo wybraną jednostkę na polu bitwy po każdej rundzie." },
-    { id: "2", name: "Cesarstwo Nilfgaardu", shield: "assets/asety/tnilfgaard.webp", ability: "Jeśli rozgrywka zakończy się remisem, to ty odnosisz zwycięstwo." },
+    { id: "1", name: t('selection.factions.1.name'), shield: "assets/asety/tpolnoc.webp", ability: t('selection.factions.1.ability') },
+    { id: "3", name: t('selection.factions.3.name'), shield: "assets/asety/tscoiatael.webp", ability: t('selection.factions.3.ability') },
+    { id: "5", name: t('selection.factions.5.name'), shield: "assets/asety/tskellige.webp", ability: t('selection.factions.5.ability') },
+    { id: "4", name: t('selection.factions.4.name'), shield: "assets/asety/tpotwory.webp", ability: t('selection.factions.4.ability') },
+    { id: "2", name: t('selection.factions.2.name'), shield: "assets/asety/tnilfgaard.webp", ability: t('selection.factions.2.ability') },
 ];
 
 export function initSelection(socket, gameCode, isPlayer1) {
@@ -251,13 +252,13 @@ function updateStats(statsContainer) {
 
     const statsData = [
         // Napis "Dowódca" na środku nad kartą dowódcy
-        { text: "Dowódca", y: 456, color: C_GOLD, isLabel: true, size: 44, letterSpacing: 0.2, center: true },
+        { text: t('selection.stats.leader'), y: 456, color: C_GOLD, isLabel: true, size: 44, letterSpacing: 0.2, center: true },
         // Etykiety
-        { text: "Wszystkie karty w talii", y: 1116, color: C_BERZ, isLabel: true, size: 43, letterSpacing: -0.2, center: true },
-        { text: "Liczba kart jednostek", y: 1236, color: C_BERZ, isLabel: true, size: 43, letterSpacing: -0.2, center: true },
-        { text: "Karty specjalne", y: 1357, color: C_BERZ, isLabel: true, size: 43, letterSpacing: -0.2, center: true },
-        { text: "Całkowita Siła Jednostek", y: 1475, color: C_BERZ, isLabel: true, size: 43, letterSpacing: -0.2, center: true },
-        { text: "Karty bohaterów", y: 1596, color: C_BERZ, isLabel: true, size: 43, letterSpacing: -0.2, center: true },
+        { text: t('selection.stats.totalCards'), y: 1116, color: C_BERZ, isLabel: true, size: 43, letterSpacing: -0.2, center: true },
+        { text: t('selection.stats.unitCards'), y: 1236, color: C_BERZ, isLabel: true, size: 43, letterSpacing: -0.2, center: true },
+        { text: t('selection.stats.specialCards'), y: 1357, color: C_BERZ, isLabel: true, size: 43, letterSpacing: -0.2, center: true },
+        { text: t('selection.stats.totalStrength'), y: 1475, color: C_BERZ, isLabel: true, size: 43, letterSpacing: -0.2, center: true },
+        { text: t('selection.stats.heroCards'), y: 1596, color: C_BERZ, isLabel: true, size: 43, letterSpacing: -0.2, center: true },
         // Wartości liczbowe
         { text: totalCards, y: 1177, color: C_GOLD, isLabel: false, size: 46, letterSpacing: -0.2, center: false },
         { text: unitCards < 22 ? `${unitCards}/22` : unitCards, y: 1297, color: unitCards < 22 ? C_RED : C_GOLD, isLabel: false, size: 46, letterSpacing: -0.2, center: false },
@@ -654,18 +655,18 @@ export function updatePositionsAndScaling() {
 
     // 5. Nazwa obecnego filtra w danym kontenerze
     const filterNamesMap = {
-        'all': 'WSZYSTKIE KARTY',
-        'miecz': 'KARTY PIECHOTY',
-        'luk': 'KARTY JEDNOSTEK DALEKIEGO ZASIĘGU',
-        'oblezenie': 'KARTY JEDNOSTEK OBLĘŻNICZYCH',
-        'bohater': 'KARTY BOHATERÓW',
-        'pogoda': 'KARTY POGODY',
-        'specjalne': 'KARTY SPECJALNE'
+        'all': t('selection.filters.all'),
+        'miecz': t('selection.filters.melee'),
+        'luk': t('selection.filters.ranged'),
+        'oblezenie': t('selection.filters.siege'),
+        'bohater': t('selection.filters.heroes'),
+        'pogoda': t('selection.filters.weather'),
+        'specjalne': t('selection.filters.special')
     };
 
     const colFilterName = document.querySelector('.collection-filter-name');
     if (colFilterName) {
-        colFilterName.innerText = filterNamesMap[currentCollectionFilter] || 'WSZYSTKIE KARTY';
+        colFilterName.innerText = filterNamesMap[currentCollectionFilter] || t('selection.filters.all');
         colFilterName.style.left = `${backgroundLeft + 332 * scaleW}px`;
         colFilterName.style.top = `${backgroundTop + 280 * scaleH}px`;
         colFilterName.style.color = '#c5c5c5';
@@ -678,7 +679,7 @@ export function updatePositionsAndScaling() {
 
     const deckFilterName = document.querySelector('.deck-filter-name');
     if (deckFilterName) {
-        deckFilterName.innerText = filterNamesMap[currentDeckFilter] || 'WSZYSTKIE KARTY';
+        deckFilterName.innerText = filterNamesMap[currentDeckFilter] || t('selection.filters.all');
         deckFilterName.style.left = `${backgroundLeft + 3514 * scaleW}px`;
         deckFilterName.style.top = `${backgroundTop + 282 * scaleH}px`;
         deckFilterName.style.color = '#c5c5c5';
