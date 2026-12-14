@@ -15,7 +15,36 @@
 //    }, <- jeśli coś jest usunięte to ignoruj i nie pisz np czego dotyczy (bo najprawdopodobniej wszystkeigo) 
     
 const wersja = [
-
+         {
+        version0: "3.3",
+        data: "12.12.2026",
+        zmiany: {
+            line1: 'Poprawiłem zaprawszanie znajomych do gry',
+            line2: 'Pozmieniałem ikony zaproszeń żeby były bardziej adekwatne temu co robią',
+            line3: "dodałem możliwość wywalenia gracza z lobby",
+            line4: 'Przycisk "!Alert!" jest teraz poprawnie wyświetlany',
+            line5: "Po wyjściu z gry można do niej powróciś wpisując ten sam kod w miejsce na kod (trzeba odczekać ~15s i można wejści)",
+            line6: "Po zakończonej grze lobby jest automatycznie usuwane a nie czeka jeszce 5 min",
+            line7: "Ikona pełnego ekranu nie koliduje już z powiadomieniami",
+            line8: "Obrazy w liście zmian wyświetlają sie poprawnie"
+        }
+     }, 
+     {
+        version1: "11.3",
+        data: "14.12.2026",
+        zmiany: {
+            line1: 'Dodałem resztę języków w grze (obsługują wszystko poza kartami)',
+            line2: "Dodałem funkcej dzięki której w grze wyśiwetla się avatar gracza"
+        },
+        image: "/asset/aktualizacja_grafiki/11.3.webp"
+     },  
+     {
+        version1: "11.2",
+        data: "13.12.2026",
+        zmiany: {
+            line1: 'Dodałem obsługe języka angielskiego',
+        }
+     }, 
     {
         version0: "3.2",
         data: "12.12.2026",

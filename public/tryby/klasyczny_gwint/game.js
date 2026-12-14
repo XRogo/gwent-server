@@ -10,9 +10,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const cardSelectionScreen = document.getElementById('cardSelectionScreen');
     const gameScreen = document.getElementById('gameScreen');
     const urlParams = new URLSearchParams(window.location.search);
-    const gameCode = urlParams.get('code');
-const isP1 = urlParams.get('host') === 'true';
-const nick = urlParams.get('nick') || localStorage.getItem('nickname') || t(isP1 ? 'game.player.host' : 'game.player.guest');
+    const routeMatch = window.location.pathname.match(/\/classic\/code=(\d{6})$/);
+    const gameCode = urlParams.get('code') || (routeMatch ? routeMatch[1] : null);
+    const isP1 = urlParams.get('host') === 'true'
+        || (gameCode ? localStorage.getItem(`gwent_host_${gameCode}`) === 'true' : false);
+    const nick = urlParams.get('nick') || localStorage.getItem('nickname') || t(isP1 ? 'game.player.host' : 'game.player.guest');
+    if (gameCode && window.location.pathname.startsWith('/classic/code=')) {
+        window.history.replaceState({}, '', `/classic/code=${gameCode}`);
+    } else if (gameCode && urlParams.get('code')) {
+        window.history.replaceState({}, '', `/classic/code=${gameCode}`);
+    }
     const socket = typeof io !== 'undefined'
         ? io({ auth: { nickname: nick } })
         : null;

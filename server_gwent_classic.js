@@ -651,6 +651,7 @@ function registerClassicGwentEvents(socket, io, games) {
                     p1Passed: false, p2Passed: false,
                     currentTurn: null,
                     scoiaDecider: null,
+                    scoiaDeciderSide: null,
                     startReason: null,
                     board: {
                         p1R1: [], p1R2: [], p1R3: [],
@@ -663,15 +664,19 @@ function registerClassicGwentEvents(socket, io, games) {
             }
 
             // 2. Kto zaczyna? (Losowanie vs Scoia'tael)
+            game.gameStarted = true;
+            game.gameEnded = false;
             const p1Scoia = game.player1Faction === "3";
             const p2Scoia = game.player2Faction === "3";
 
             if (p1Scoia && !p2Scoia) {
                 game.status = 'scoia-decision';
                 game.gameState.scoiaDecider = game.player1;
+                game.gameState.scoiaDeciderSide = 'p1';
             } else if (!p1Scoia && p2Scoia) {
                 game.status = 'scoia-decision';
                 game.gameState.scoiaDecider = game.player2;
+                game.gameState.scoiaDeciderSide = 'p2';
             } else {
                 // Losowo
                 game.status = 'playing';
@@ -1022,6 +1027,9 @@ function registerClassicGwentEvents(socket, io, games) {
         // zapamiętaj stronę tury (przydatne przy kolejnych rejoin)
         if (state.currentTurn === p1) state.currentTurnSide = 'p1';
         if (state.currentTurn === p2) state.currentTurnSide = 'p2';
+        if (game.status === 'scoia-decision' && state.scoiaDeciderSide) {
+            state.scoiaDecider = state.scoiaDeciderSide === 'p1' ? p1 : p2;
+        }
 
         socket.join(gameCode);
 
@@ -1032,6 +1040,8 @@ function registerClassicGwentEvents(socket, io, games) {
             faction: isPlayer1 ? state.p1Faction : state.p2Faction,
             nickname: isPlayer1 ? game.player1Nickname : game.player2Nickname,
             opponentNickname: isPlayer1 ? game.player2Nickname : game.player1Nickname,
+            avatar: isPlayer1 ? ((game.p1 && game.p1.avatar) || null) : ((game.p2 && game.p2.avatar) || null),
+            opponentAvatar: isPlayer1 ? ((game.p2 && game.p2.avatar) || null) : ((game.p1 && game.p1.avatar) || null),
             leader: isPlayer1 ? game.player1Leader : game.player2Leader,
             opponentLeader: isPlayer1 ? game.player2Leader : game.player1Leader,
             swapsPerformed: isPlayer1 ? (game.p1Swaps || 0) : (game.p2Swaps || 0),
@@ -1873,6 +1883,8 @@ function registerClassicGwentEvents(socket, io, games) {
                     else if (p2Nilf && !p1Nilf) gameResult = 'p2';
                     else gameResult = 'draw';
                 }
+                game.gameEnded = true;
+                game.status = 'ended';
                 io.to(gameCode).emit('game-over', { gameResult });
             } else {
                 // Before clearing, scan for wezwarniezza effects (Cow/Kambi)
@@ -2104,7 +2116,7 @@ function registerClassicGwentEvents(socket, io, games) {
                 p2Faction: game.player2Faction,
                 p1Lives: 2, p2Lives: 2,
                 p1Passed: false, p2Passed: false,
-                currentTurn: null, scoiaDecider: null, startReason: null,
+                currentTurn: null, scoiaDecider: null, scoiaDeciderSide: null, startReason: null,
                 board: {
                     p1R1: [], p1R2: [], p1R3: [],
                     p2R1: [], p2R2: [], p2R3: [],
@@ -2115,14 +2127,18 @@ function registerClassicGwentEvents(socket, io, games) {
             };
 
             // Losowanie kto zaczyna
+            game.gameStarted = true;
+            game.gameEnded = false;
             const p1Scoia = game.player1Faction === "3";
             const p2Scoia = game.player2Faction === "3";
             if (p1Scoia && !p2Scoia) {
                 game.status = 'scoia-decision';
                 game.gameState.scoiaDecider = game.player1;
+                game.gameState.scoiaDeciderSide = 'p1';
             } else if (!p1Scoia && p2Scoia) {
                 game.status = 'scoia-decision';
                 game.gameState.scoiaDecider = game.player2;
+                game.gameState.scoiaDeciderSide = 'p2';
             } else {
                 game.status = 'playing';
                 game.gameState.startReason = 'random';

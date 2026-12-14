@@ -1,4 +1,4 @@
-const supportedLanguages = new Set(['pl', 'en']);
+const supportedLanguages = new Set(['pl', 'en', 'br', 'cz', 'de', 'es', 'fr', 'it', 'ru', 'ua']);
 
 let requestedLanguage = 'pl';
 try {

@@ -59,6 +59,7 @@
         : null;
     let currentLang = pathLanguage || localStorage.getItem('lang') || 'pl';
     if (!supportedPageLanguages.includes(currentLang)) currentLang = 'pl';
+    if (pathLanguage) history.replaceState(null, '', '/');
     let translations = {};
     let localeLoadId = 0;
 
@@ -181,12 +182,8 @@
             row.appendChild(identity);
             const actions = document.createElement('div');
             actions.className = 'friend-actions';
-            const joinButton = document.createElement('button');
-            joinButton.type = 'button';
-            joinButton.className = 'gold-button';
-            joinButton.textContent = t('notifications.joinGame');
-            joinButton.addEventListener('click', () => respondToGameInvite(invitation, true));
-            actions.appendChild(joinButton);
+            actions.appendChild(createInvitationIconButton(true, t('notifications.joinGame'), () =>
+                respondToGameInvite(invitation, true)));
             actions.appendChild(createInvitationIconButton(false, t('notifications.decline'), () =>
                 respondToGameInvite(invitation, false)));
             row.appendChild(actions);
@@ -194,14 +191,14 @@
         });
     }
 
-    function createInvitationIconButton(accept, label, action) {
+    function createInvitationIconButton(accept, label, action, customIconSrc) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'invitation-icon-button';
         button.title = label;
         button.setAttribute('aria-label', label);
         const image = document.createElement('img');
-        image.src = accept ? 'asset/konto_accept.webp' : 'asset/konto_not_accpet.webp';
+        image.src = customIconSrc || (accept ? 'asset/konto_accept.webp' : 'asset/konto_not_accpet.webp');
         image.alt = '';
         button.appendChild(image);
         button.addEventListener('click', action);
@@ -258,9 +255,9 @@
             row.appendChild(message);
             if (item.type === 'friend') {
                 row.appendChild(createInvitationIconButton(true, t('friends.accept'), () =>
-                    respondToFriendRequest(item.userId, true)));
+                    respondToFriendRequest(item.userId, true), 'asset/konto_not_plus.webp'));
                 row.appendChild(createInvitationIconButton(false, t('notifications.decline'), () =>
-                    respondToFriendRequest(item.userId, false)));
+                    respondToFriendRequest(item.userId, false), 'asset/konto_minus.webp'));
             } else {
                 row.appendChild(createInvitationIconButton(true, t('notifications.joinGame'), () =>
                     respondToGameInvite(item, true)));
@@ -319,8 +316,11 @@
     }
 
     function applyActiveAlert(alert, showAutomatically) {
-        state.activeAlert = alert && alert.title || alert && alert.information ? alert : null;
+        const expired = Boolean(alert && alert.expiresAt && alert.expiresAt <= Date.now());
+        state.activeAlert = !expired && (alert && alert.title || alert && alert.information) ? alert : null;
         $('#activeSiteAlert').hidden = !state.activeAlert;
+        const alertButton = $('#btnAlert');
+        if (alertButton) alertButton.hidden = !state.activeAlert;
         if (!state.activeAlert) {
             $('#alertModal').hidden = true;
             return;
@@ -342,13 +342,54 @@
         }
     }
 
+    let confirmResolver = null;
+    function closeConfirmModal(confirmed) {
+        const modal = $('#confirmModal');
+        if (modal) modal.hidden = true;
+        if (confirmResolver) {
+            const resolve = confirmResolver;
+            confirmResolver = null;
+            resolve(Boolean(confirmed));
+        }
+    }
+
+    function showConfirmModal(options) {
+        const modal = $('#confirmModal');
+        if (!modal) return Promise.resolve(false);
+        if (confirmResolver) closeConfirmModal(false);
+
+        const settings = options || {};
+        $('#confirmTitle').textContent = settings.title || t('common.confirm');
+        $('#confirmMessage').textContent = settings.message || '';
+        $('#confirmAccept').textContent = settings.confirmLabel || t('common.confirm');
+        $('#confirmCancel').textContent = settings.cancelLabel || t('common.cancel');
+        modal.hidden = false;
+        $('#confirmCancel').focus();
+
+        return new Promise(resolve => {
+            confirmResolver = resolve;
+        });
+    }
+
     function initializeAlerts() {
+        $('#btnAlert')?.addEventListener('click', () => openAlertModal(false));
         $('#alertClose').addEventListener('click', closeAlertModal);
         $('#alertModal').addEventListener('click', event => {
             if (event.target === $('#alertModal')) closeAlertModal();
         });
+        $('#confirmClose')?.addEventListener('click', () => closeConfirmModal(false));
+        $('#confirmCancel')?.addEventListener('click', () => closeConfirmModal(false));
+        $('#confirmAccept')?.addEventListener('click', () => closeConfirmModal(true));
+        $('#confirmModal')?.addEventListener('click', event => {
+            if (event.target === $('#confirmModal')) closeConfirmModal(false);
+        });
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && !$('#alertModal').hidden) closeAlertModal();
+            if (event.key !== 'Escape') return;
+            if ($('#confirmModal') && !$('#confirmModal').hidden) {
+                closeConfirmModal(false);
+                return;
+            }
+            if (!$('#alertModal').hidden) closeAlertModal();
         });
         refreshActiveAlert(true);
         setInterval(() => refreshActiveAlert(false), 30000);
@@ -1070,6 +1111,10 @@
             editToggle.classList.toggle('active', Boolean(state.opponentId && state.opponentCanEditMode));
             editToggle.setAttribute('aria-pressed', String(Boolean(state.opponentId && state.opponentCanEditMode)));
         }
+        const kickButton = $('#kickOpponentBtn');
+        if (kickButton) {
+            kickButton.hidden = !Boolean(state.isPlayer1 && state.gameCode && state.opponentId);
+        }
 
         if (state.isPlayer1 && state.opponentId && state.opponentId !== prevOpponentId) {
             emitLobbyMessage({
@@ -1234,9 +1279,10 @@
         navigatingToGame = true;
         const nickname = getNickname();
         localStorage.setItem('nickname', nickname);
+        localStorage.setItem(`gwent_host_${state.gameCode}`, String(state.isPlayer1));
         const isFullscreen = Boolean(document.fullscreenElement);
         localStorage.setItem('gwent_fullscreen_pref', String(isFullscreen));
-        window.location.href = `/tryby/klasyczny_gwint/game.html?code=${encodeURIComponent(state.gameCode)}&host=${state.isPlayer1}&nick=${encodeURIComponent(nickname)}`;
+        window.location.href = `/classic/code=${encodeURIComponent(state.gameCode)}?host=${state.isPlayer1}&nick=${encodeURIComponent(nickname)}`;
     }
 
     async function copyText(value) {
@@ -1338,7 +1384,10 @@
             }[reason] || 'friends.inviteFailed';
             showToast(t(messageKey));
         });
-        socket.on('game-invite-sent', () => showToast(t('notifications.inviteSent')));
+        socket.on('game-invite-sent', () => {
+            if (!selectionPanel.classList.contains('open')) openSelection();
+            showToast(t('notifications.inviteSent'));
+        });
         socket.on('game-invite-response', data => {
             showToast(t(data && data.accepted
                 ? 'notifications.invitedAccepted'
@@ -1372,13 +1421,17 @@
             state.opponentId = state.isPlayer1 ? data.player2Id : data.player1Id;
             state.opponentCanEditMode = false;
             saveToken(data.gameCode, data.token);
+            if (data.resumeGame) {
+                goToGame();
+                return;
+            }
             socket.emit('set-nickname', { gameCode: data.gameCode, isPlayer1: state.isPlayer1, nickname: getNickname() });
             renderLobbyCode();
             renderModeModifiers(state.selectedMode, '#lobbyView .modifiers');
             renderModeDetails(state.viewedMode || state.selectedMode);
             showToast(t('toast.joinedLobby'));
         });
-        socket.on('join-error', message => {
+        socket.on('join-error', (message, errorCode, extra) => {
             state.gameCode = null;
             state.joined = false;
             state.opponentId = null;
@@ -1387,10 +1440,40 @@
             state.opponentCanEditMode = false;
             renderLobbyCode();
             updateLobbyStatus({});
-            const joinError = message === 'Lobby jest zajęte.' || message === 'Gra jest już pełna!'
-                ? t('friends.lobbyOccupied')
-                : typeof message === 'string' ? message : t('toast.joinFailed');
+            let joinError;
+            if (errorCode === 'kickedBan') {
+                joinError = t('toast.kickedBan', { seconds: (extra && extra.seconds) || 30 });
+            } else if (errorCode === 'gameEnded') {
+                joinError = t('toast.gameEnded');
+            } else if (errorCode === 'gameFull' || message === 'Gra jest już pełna!') {
+                joinError = t('toast.gameFull');
+            } else if (errorCode === 'lobbyOccupied' || message === 'Lobby jest zajęte.') {
+                joinError = t('friends.lobbyOccupied');
+            } else {
+                joinError = typeof message === 'string' ? message : t('toast.joinFailed');
+            }
             showToast(joinError);
+        });
+        socket.on('kicked-from-lobby', data => {
+            const kickedCode = (data && data.gameCode) || state.gameCode;
+            if (kickedCode) localStorage.removeItem('gwent_token_' + kickedCode);
+            state.gameCode = null;
+            state.isPlayer1 = false;
+            state.joined = false;
+            state.myReady = false;
+            state.opponentReady = false;
+            state.opponentId = null;
+            state.opponentName = null;
+            state.opponentConnected = false;
+            state.opponentCanEditMode = false;
+            renderLobbyCode();
+            updateLobbyStatus({});
+            renderModeModifiers(state.selectedMode, '#lobbyView .modifiers');
+            renderModeDetails(state.viewedMode || state.selectedMode);
+            showToast(t('toast.kickedFromLobby'));
+        });
+        socket.on('opponent-kicked', () => {
+            showToast(t('toast.opponentKicked'));
         });
         socket.on('opponent-status', updateLobbyStatus);
         const handleOpponentLeft = message => {
@@ -1591,10 +1674,18 @@
         if (action) addActionButton(label, action, disabled, actionIcon);
         if (secondaryAction) {
             addActionButton(secondaryAction.label, async friend => {
-                if (secondaryAction.confirm &&
-                    !window.confirm(t('friends.confirmRemove', { nickname: friend.nickname }))) return false;
+                if (secondaryAction.confirm) {
+                    const confirmText = typeof secondaryAction.confirm === 'function'
+                        ? secondaryAction.confirm(friend)
+                        : secondaryAction.confirm;
+                    const confirmed = await showConfirmModal({
+                        title: secondaryAction.confirmTitle || t('common.confirm'),
+                        message: confirmText
+                    });
+                    if (!confirmed) return false;
+                }
                 return secondaryAction.action(friend);
-            });
+            }, false, secondaryAction.icon);
         }
         row.appendChild(actions);
         return row;
@@ -1647,12 +1738,17 @@
                             showToast(t('toast.serverUnavailable'));
                             return;
                         }
+                        if (state.gameCode && !state.isPlayer1) {
+                            leaveCurrentLobby();
+                        }
                         socket.emit('send-game-invite', { userId: String(person.id) });
                     } : null;
                     container.appendChild(friendRow(person, inviteAction,
                         activity ? t('friends.inviteToGame') : null, false, {
                         label: t('friends.remove'),
-                        confirm: true,
+                        icon: 'asset/konto_minus.webp',
+                        confirmTitle: t('friends.confirmRemoveTitle'),
+                        confirm: friend => t('friends.confirmRemove', { nickname: friend.nickname }),
                         action: friend => apiRequest(`/api/friends/${encodeURIComponent(friend.id)}`, { method: 'DELETE' })
                     }));
                 } else if (state.friendsTab === 'incoming') {
@@ -1660,7 +1756,11 @@
                         friend => apiRequest(`/api/friends/requests/${encodeURIComponent(friend.id)}`, {
                             method: 'PATCH',
                             body: JSON.stringify({ action: 'accept' })
-                        }), t('friends.accept')));
+                        }), t('friends.accept'), false, {
+                            label: t('notifications.decline'),
+                            icon: 'asset/konto_minus.webp',
+                            action: friend => apiRequest(`/api/friends/${encodeURIComponent(friend.id)}`, { method: 'DELETE' })
+                        }, 'asset/konto_not_plus.webp'));
                 } else {
                     container.appendChild(friendRow(person,
                         friend => apiRequest(`/api/friends/${encodeURIComponent(friend.id)}`, { method: 'DELETE' }),
@@ -1693,7 +1793,7 @@
                 state.friendSearchResults = state.friendSearchResults
                     .filter(result => String(result.id) !== String(user.id));
                 showToast(t('friends.requestSent'));
-            }, t('friends.add'), false, null, 'asset/konto_accept.webp'));
+            }, t('friends.add'), false, null, 'asset/konto_not_plus.webp'));
         });
     }
 
@@ -1806,7 +1906,7 @@
             currentLang = language;
             localStorage.setItem('lang', language);
             document.documentElement.lang = language;
-            history.replaceState(null, '', `/${language}`);
+            history.replaceState(null, '', '/');
             $('#gwentLogo').src = ['ru', 'ua'].includes(language)
                 ? 'asset/gwint_ru.webp'
                 : ['pl', 'cz'].includes(language)
@@ -2164,10 +2264,7 @@
         });
         $('#copyInvite').addEventListener('click', () => {
             if (!state.gameCode) return;
-            const url = new URL(location.href);
-            url.search = '';
-            url.searchParams.set('lobby', state.gameCode);
-            copyText(url.toString());
+            copyText(`https://gwent-1vs1.uk/classic/code=${state.gameCode}`);
         });
         $('#readyButton').addEventListener('click', () => {
             if (!state.gameCode || !state.opponentId) return;
@@ -2198,8 +2295,18 @@
             });
             showToast(t(state.opponentCanEditMode ? 'toast.opponentEditGranted' : 'toast.opponentEditRevoked'));
         });
+        $('#kickOpponentBtn')?.addEventListener('click', async () => {
+            if (!state.isPlayer1 || !state.gameCode || !state.opponentId) return;
+            const nickname = state.opponentName || t('lobby.connectedPlayer');
+            const confirmed = await showConfirmModal({
+                title: t('lobby.confirmKickTitle'),
+                message: t('lobby.confirmKick', { nickname })
+            });
+            if (!confirmed || !state.isPlayer1 || !state.gameCode || !state.opponentId) return;
+            socket.emit('kick-opponent', { gameCode: state.gameCode });
+        });
         const actionHint = $('#playerActionHint');
-        $$('#editNicknameBtn, #toggleOpponentEdit').forEach(button => {
+        $$('#editNicknameBtn, #toggleOpponentEdit, #kickOpponentBtn').forEach(button => {
             const showHint = () => {
                 if (actionHint) actionHint.textContent = button.title || '';
             };

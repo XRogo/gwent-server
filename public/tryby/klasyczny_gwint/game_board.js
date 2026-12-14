@@ -1016,6 +1016,31 @@ export function initGameBoard(socket, gameCode, isPlayer1, nick) {
     gameCodeLocal = gameCode;
     window.gameCodeLocal = gameCode;
     window.isPlayer1Local = isPlayer1;
+    window.playerAvatar = window.playerAvatar || null;
+    window.opponentAvatar = window.opponentAvatar || null;
+
+    if (window.gwentAccountReady && typeof window.gwentAccountReady.then === 'function') {
+        window.gwentAccountReady.then(accountState => {
+            if (accountState && accountState.user && !accountState.user.hideAvatar && accountState.user.avatar && !window.playerAvatar) {
+                window.playerAvatar = accountState.user.avatar;
+                const gameScreenEl = document.getElementById('gameScreen');
+                if (gameScreenEl && gameScreenEl.style.display === 'block') renderAvatars();
+            }
+        });
+    }
+
+    socket.on('opponent-status', (data) => {
+        if (!data) return;
+        if (gameCodeLocal === 'TEST') return;
+        const hasAvatars = Object.prototype.hasOwnProperty.call(data, 'player1Avatar') ||
+            Object.prototype.hasOwnProperty.call(data, 'player2Avatar');
+        if (!hasAvatars) return;
+        window.playerAvatar = isPlayer1Local ? (data.player1Avatar || null) : (data.player2Avatar || null);
+        window.opponentAvatar = isPlayer1Local ? (data.player2Avatar || null) : (data.player1Avatar || null);
+        const gameScreenEl = document.getElementById('gameScreen');
+        if (gameScreenEl && gameScreenEl.style.display === 'block') renderAvatars();
+    });
+
     socket.emit('get-game-state', { gameCode, isPlayer1 });
 
     socket.on('init-game-state', (data) => {
@@ -1059,6 +1084,16 @@ export function initGameBoard(socket, gameCode, isPlayer1, nick) {
             swapsCount = data.swapsPerformed || 0;
             if (data.opponentNickname) window.opponentNickname = data.opponentNickname;
             if (data.nickname) { nick = data.nickname; currentNick = nick; }
+            if (Object.prototype.hasOwnProperty.call(data, 'avatar')) {
+                window.playerAvatar = data.avatar || null;
+            }
+            if (Object.prototype.hasOwnProperty.call(data, 'opponentAvatar')) {
+                window.opponentAvatar = data.opponentAvatar || null;
+            }
+            if (!window.playerAvatar && gameCodeLocal === 'TEST' && window.gwentAccountState &&
+                window.gwentAccountState.user && !window.gwentAccountState.user.hideAvatar) {
+                window.playerAvatar = window.gwentAccountState.user.avatar || null;
+            }
 
             playerLeaderUsed = isPlayer1Local ? data.p1LeaderUsed : data.p2LeaderUsed;
             opponentLeaderUsed = isPlayer1Local ? data.p2LeaderUsed : data.p1LeaderUsed;
@@ -2160,6 +2195,7 @@ export function renderAll(nick) {
 
     renderHand();
     renderProposedCard(overlay); // Nowy krok: wizualizacja potwierdzenia zagrania
+    renderAvatars();
     renderNicknames(overlay, nick);
     renderStats(overlay);
     renderScores(overlay);
@@ -2926,6 +2962,83 @@ window.addEventListener('keydown', (e) => {
         }
     }
 });
+
+function renderAvatars() {
+    const gameScreen = document.getElementById('gameScreen');
+    if (!gameScreen) return;
+    const overlay = gameScreen.querySelector('.overlay');
+    if (!overlay) return;
+
+    let layer = document.getElementById('game-avatars-layer');
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'game-avatars-layer';
+        layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:1;';
+        gameScreen.insertBefore(layer, overlay);
+    }
+
+    const scale = Math.min(window.innerWidth / 3840, window.innerHeight / 2160);
+    const boardLeft = (window.innerWidth - 3840 * scale) / 2;
+    const boardTop = (window.innerHeight - 2160 * scale) / 2;
+
+    const slots = [
+        { id: 'game-avatar-opponent', x: 247, y: 575, w: 213, h: 213, url: window.opponentAvatar || null },
+        { id: 'game-avatar-player', x: 244, y: 1362, w: 213, h: 213, url: window.playerAvatar || null }
+    ];
+
+    slots.forEach(({ id, x, y, w, h, url }) => {
+        let slot = layer.querySelector('#' + id);
+        let avatarImg;
+        let shadowImg;
+        if (!slot) {
+            slot = document.createElement('div');
+            slot.id = id;
+            slot.style.cssText = 'position:absolute;overflow:hidden;border-radius:50%;pointer-events:none;';
+
+            avatarImg = document.createElement('img');
+            avatarImg.className = 'game-avatar-img';
+            avatarImg.alt = '';
+            avatarImg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:1;';
+
+            shadowImg = document.createElement('img');
+            shadowImg.className = 'game-avatar-shadow';
+            shadowImg.src = 'assets/asety/shadow.webp';
+            shadowImg.alt = '';
+            shadowImg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:2;';
+
+            slot.appendChild(avatarImg);
+            slot.appendChild(shadowImg);
+            layer.appendChild(slot);
+        } else {
+            avatarImg = slot.querySelector('.game-avatar-img');
+            shadowImg = slot.querySelector('.game-avatar-shadow');
+        }
+
+        slot.style.left = `${x * scale + boardLeft}px`;
+        slot.style.top = `${y * scale + boardTop}px`;
+        slot.style.width = `${w * scale}px`;
+        slot.style.height = `${h * scale}px`;
+
+        const key = url || '__default__';
+        if (slot.dataset.avatarKey !== key) {
+            slot.dataset.avatarKey = key;
+            if (url) {
+                shadowImg.style.display = 'block';
+                avatarImg.onerror = () => {
+                    avatarImg.onerror = null;
+                    avatarImg.src = 'assets/asety/avatar.webp';
+                    shadowImg.style.display = 'none';
+                    slot.dataset.avatarKey = '__default__';
+                };
+                avatarImg.src = url;
+            } else {
+                avatarImg.onerror = null;
+                avatarImg.src = 'assets/asety/avatar.webp';
+                shadowImg.style.display = 'none';
+            }
+        }
+    });
+}
 
 function renderNicknames(overlay, nick) {
     const scale = Math.min(window.innerWidth / 3840, window.innerHeight / 2160);
@@ -4493,6 +4606,11 @@ function showEndGameScreen(gameResult, myNick, oppNick) {
             `;
             notice.textContent = t('game.results.opponentWantsRematch');
             inner.appendChild(notice);
+        });
+        window.socket.once('ended-lobby-closed', () => {
+            rematchBtn.disabled = true;
+            rematchBtn.style.opacity = '0.45';
+            rematchBtn.style.cursor = 'not-allowed';
         });
     }
 

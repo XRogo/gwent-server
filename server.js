@@ -327,6 +327,24 @@ app.get('/', (req, res) => {
 app.get('/:lang(pl|en|es|de|fr|it|cz|ru|ua|br)', sendLocalizedIndex);
 app.get('/:lang(pl|en|es|de|fr|it|cz|ru|ua|br)/', sendLocalizedIndex);
 
+app.get('/classic/code=:code', (req, res) => {
+    const code = String(req.params.code || '');
+    if (!/^\d{6}$/.test(code)) {
+        return res.status(404).send('Nie znaleziono gry.');
+    }
+    const htmlPath = path.join(__dirname, 'public', 'tryby', 'klasyczny_gwint', 'game.html');
+    let html = fs.readFileSync(htmlPath, 'utf8');
+    html = html.replace('<head>', '<head>\n    <base href="/tryby/klasyczny_gwint/">');
+    res.type('html').send(html);
+});
+
+app.get('/classic', (_req, res) => {
+    const htmlPath = path.join(__dirname, 'public', 'tryby', 'klasyczny_gwint', 'game.html');
+    let html = fs.readFileSync(htmlPath, 'utf8');
+    html = html.replace('<head>', '<head>\n    <base href="/tryby/klasyczny_gwint/">');
+    res.type('html').send(html);
+});
+
 app.use(express.static('public'));
 
 // ========== HELPERY ==========
@@ -458,6 +476,8 @@ function buildStatus(game) {
         player2Connected: !!(game.p2 && game.p2.connected && isSocketAlive(game.p2.socketId)),
         player1Nickname: game.p1 ? game.p1.nickname : null,
         player2Nickname: game.p2 ? game.p2.nickname : null,
+        player1Avatar: game.p1 ? (game.p1.avatar || null) : null,
+        player2Avatar: game.p2 ? (game.p2.avatar || null) : null,
         player1Ready: !!(game.p1 && game.p1.ready),
         player2Ready: !!(game.p2 && game.p2.ready),
         status: game.status
@@ -505,6 +525,138 @@ function isTokenLocked(slot) {
     return !!(slot && slot.token && slot.tokenLocked !== false);
 }
 
+function getSocketPublicAvatar(socket) {
+    const account = socket && socket.data && socket.data.account;
+    if (!account || account.hideAvatar || !account.avatar) return null;
+    return account.avatar;
+}
+
+function getSocketIp(socket) {
+    if (!socket || !socket.handshake) return null;
+    const forwarded = socket.handshake.headers && socket.handshake.headers['x-forwarded-for'];
+    if (typeof forwarded === 'string' && forwarded.trim()) {
+        return forwarded.split(',')[0].trim();
+    }
+    return socket.handshake.address || (socket.request && socket.request.socket && socket.request.socket.remoteAddress) || null;
+}
+
+function getActiveKickBan(game, socket) {
+    if (!game || !Array.isArray(game.kickedBans) || !game.kickedBans.length) return null;
+    const now = Date.now();
+    game.kickedBans = game.kickedBans.filter(ban => ban && ban.expiresAt > now);
+    if (!game.kickedBans.length) return null;
+    const accountId = socket && socket.data && socket.data.account ? String(socket.data.account.id) : null;
+    const ip = getSocketIp(socket);
+    return game.kickedBans.find(ban =>
+        (ban.accountId && accountId && ban.accountId === accountId) ||
+        (ban.ip && ip && ban.ip === ip)
+    ) || null;
+}
+
+function clearLobbyTimers(game) {
+    if (!game) return;
+    clearEmptyTimer(game);
+    if (game.selectionTimer) {
+        clearInterval(game.selectionTimer);
+        game.selectionTimer = null;
+    }
+    if (game.mulliganTimer) {
+        clearInterval(game.mulliganTimer);
+        game.mulliganTimer = null;
+    }
+    if (game.p1) {
+        clearSlotTimer(game.p1);
+        clearTokenTimer(game.p1);
+    }
+    if (game.p2) {
+        clearSlotTimer(game.p2);
+        clearTokenTimer(game.p2);
+    }
+}
+
+function closeEndedLobby(gameCode) {
+    const game = games[gameCode];
+    if (!game || gameCode === 'TEST') return;
+    cancelLobbyInvitations(gameCode);
+    clearInviteReservation(game);
+    clearLobbyTimers(game);
+    io.to(gameCode).emit('ended-lobby-closed');
+    delete games[gameCode];
+    console.log(`[LOBBY] Usunięto ${gameCode} po zakończonej grze (1 gracz opuścił lobby)`);
+}
+
+function removeHostLobby(gameCode, logReason) {
+    const game = games[gameCode];
+    if (!game || gameCode === 'TEST') return;
+    cancelLobbyInvitations(gameCode);
+    clearInviteReservation(game);
+    if (game.p2 && game.p2.socketId) {
+        io.to(game.p2.socketId).emit('opponent-left', 'Host zamknął lobby.');
+    }
+    clearLobbyTimers(game);
+    delete games[gameCode];
+    console.log(`[LOBBY] Usunięto ${gameCode} (${logReason})`);
+}
+
+function removeGuestFromLobby(gameCode, message) {
+    const game = games[gameCode];
+    if (!game || gameCode === 'TEST' || !game.p2) return;
+    if (game.selectionTimer) {
+        clearInterval(game.selectionTimer);
+        game.selectionTimer = null;
+    }
+    clearSlotTimer(game.p2);
+    clearTokenTimer(game.p2);
+    game.p2 = null;
+    if (game.p1) game.p1.ready = false;
+    if (game.status === 'frozen') game.status = game.gameState ? 'playing' : 'open';
+    syncLegacy(game);
+    if (game.p1 && game.p1.socketId) {
+        io.to(game.p1.socketId).emit('opponentLeft', message || 'Przeciwnik opuścił lobby.');
+    }
+    broadcastStatus(gameCode);
+}
+
+function createLobbyForSocket(socket) {
+    let gameCode;
+    do {
+        gameCode = Math.floor(100000 + Math.random() * 900000).toString();
+    } while (games[gameCode]);
+
+    games[gameCode] = {
+        code: gameCode,
+        status: 'open',
+        p1: null,
+        p2: null,
+        emptyTimer: null,
+        isClosed: false,
+        player1: null,
+        player2: null,
+        player1Nickname: null,
+        player2Nickname: null,
+        player1Ready: false,
+        player2Ready: false,
+        gameMode: null,
+        gameState: null,
+        gameStarted: false,
+        gameEnded: false,
+        kickedBans: [],
+        selectionTimer: null
+    };
+
+    const assigned = assignToGame(games[gameCode], socket, socket.data.nickname, true, true, null);
+    socket.join(gameCode);
+    socket.emit('game-created', {
+        gameCode,
+        isPlayer1: true,
+        role: 'p1',
+        token: assigned ? assigned.token : null
+    });
+    console.log(`[LOBBY] Utworzono ${gameCode} przez ${socketLabel(socket)}`);
+    broadcastStatus(gameCode);
+    return games[gameCode];
+}
+
 /**
  * preferredIsP1: true/false/null
  * forceReclaim: true przy rejoin (menu→gra / F5)
@@ -514,6 +666,11 @@ function isTokenLocked(slot) {
 function assignToGame(game, socket, nickname, preferredIsP1, forceReclaim, clientToken) {
     refreshConnectionFlags(game);
 
+    const matchesSlotOwner = (slot) => Boolean(
+        (clientToken && slot.token && clientToken === slot.token) ||
+        (slot.accountId && socket.data && socket.data.account && String(socket.data.account.id) === slot.accountId)
+    );
+
     // 1) Ten sam socket – już jesteś w slocie
     if (game.p1 && game.p1.socketId === socket.id) {
         game.p1.connected = true;
@@ -522,6 +679,11 @@ function assignToGame(game, socket, nickname, preferredIsP1, forceReclaim, clien
         if (nickname) game.p1.nickname = nickname;
         if (!game.p1.token) game.p1.token = generateToken();
         game.p1.tokenLocked = true;
+        if (socket.data && socket.data.account) {
+            game.p1.accountId = String(socket.data.account.id);
+            game.p1.avatar = getSocketPublicAvatar(socket);
+        }
+        game.p1.ip = getSocketIp(socket) || game.p1.ip || null;
         syncLegacy(game);
         return { isPlayer1: true, role: 'p1', token: game.p1.token };
     }
@@ -532,6 +694,11 @@ function assignToGame(game, socket, nickname, preferredIsP1, forceReclaim, clien
         if (nickname) game.p2.nickname = nickname;
         if (!game.p2.token) game.p2.token = generateToken();
         game.p2.tokenLocked = true;
+        if (socket.data && socket.data.account) {
+            game.p2.accountId = String(socket.data.account.id);
+            game.p2.avatar = getSocketPublicAvatar(socket);
+        }
+        game.p2.ip = getSocketIp(socket) || game.p2.ip || null;
         syncLegacy(game);
         return { isPlayer1: false, role: 'p2', token: game.p2.token };
     }
@@ -562,7 +729,13 @@ function assignToGame(game, socket, nickname, preferredIsP1, forceReclaim, clien
             leaveTimer: null,
             tokenTimer: null,
             token: token,
-            tokenLocked: true
+            tokenLocked: true,
+            accountId: (socket.data && socket.data.account && String(socket.data.account.id)) ||
+                (existing && existing.accountId) || null,
+            avatar: (socket.data && socket.data.account)
+                ? getSocketPublicAvatar(socket)
+                : ((existing && existing.avatar) || null),
+            ip: getSocketIp(socket) || (existing && existing.ip) || null
         };
         clearEmptyTimer(game);
         syncLegacy(game);
@@ -573,8 +746,8 @@ function assignToGame(game, socket, nickname, preferredIsP1, forceReclaim, clien
     if (forceReclaim && preferredIsP1 === true) {
         const slot = game.p1;
         if (slot) {
-            if (isTokenLocked(slot)) {
-                if (!clientToken || clientToken !== slot.token) return null;
+            if (isTokenLocked(slot) && !matchesSlotOwner(slot)) {
+                return null;
             }
             return takeSlot('p1', slot);
         }
@@ -583,8 +756,8 @@ function assignToGame(game, socket, nickname, preferredIsP1, forceReclaim, clien
     if (forceReclaim && preferredIsP1 === false) {
         const slot = game.p2;
         if (slot) {
-            if (isTokenLocked(slot)) {
-                if (!clientToken || clientToken !== slot.token) return null;
+            if (isTokenLocked(slot) && !matchesSlotOwner(slot)) {
+                return null;
             }
             return takeSlot('p2', slot);
         }
@@ -593,21 +766,12 @@ function assignToGame(game, socket, nickname, preferredIsP1, forceReclaim, clien
 
     // 3) Martwy slot (offline) – zwykłe join
     if (game.p1 && !game.p1.connected) {
-        if (isTokenLocked(game.p1)) {
-            if (clientToken && clientToken === game.p1.token) {
-                return takeSlot('p1', game.p1);
-            }
-            // token ważny, a klient go nie ma → nie oddajemy
-        } else {
+        if (!isTokenLocked(game.p1) || matchesSlotOwner(game.p1)) {
             return takeSlot('p1', game.p1);
         }
     }
     if (game.p2 && !game.p2.connected) {
-        if (isTokenLocked(game.p2)) {
-            if (clientToken && clientToken === game.p2.token) {
-                return takeSlot('p2', game.p2);
-            }
-        } else {
+        if (!isTokenLocked(game.p2) || matchesSlotOwner(game.p2)) {
             return takeSlot('p2', game.p2);
         }
     }
@@ -633,6 +797,11 @@ function markDisconnected(gameCode, socketId) {
     if (!which) return;
 
     if (game[which].socketId !== socketId) return;
+
+    if (game.gameEnded) {
+        closeEndedLobby(gameCode);
+        return;
+    }
 
     game[which].connected = false;
     game[which].ready = false;
@@ -800,8 +969,29 @@ io.on('connection', (socket) => {
     ).then(async account => {
         if (!account || !socket.connected) return null;
         const accountId = String(account.id);
-        socket.data.account = { id: accountId, nickname: account.nickname };
+        socket.data.account = {
+            id: accountId,
+            nickname: account.nickname,
+            avatar: account.avatar || null,
+            hideAvatar: Boolean(account.hide_avatar)
+        };
         socket.data.activity = 'lobby';
+        const publicAvatar = getSocketPublicAvatar(socket);
+        for (const [gameCode, game] of Object.entries(games)) {
+            if (gameCode === 'TEST' || !game) continue;
+            let updated = false;
+            if (game.p1 && game.p1.socketId === socket.id) {
+                game.p1.accountId = accountId;
+                game.p1.avatar = publicAvatar;
+                updated = true;
+            }
+            if (game.p2 && game.p2.socketId === socket.id) {
+                game.p2.accountId = accountId;
+                game.p2.avatar = publicAvatar;
+                updated = true;
+            }
+            if (updated) broadcastStatus(gameCode);
+        }
         let accountSocketIds = accountSockets.get(accountId);
         if (!accountSocketIds) {
             accountSocketIds = new Set();
@@ -897,11 +1087,11 @@ io.on('connection', (socket) => {
             socket.emit('game-invite-error', 'invalid-player');
             return;
         }
-        const game = Object.values(games).find(candidate =>
+        const existingGame = Object.values(games).find(candidate =>
             candidate.p1 && candidate.p1.socketId === socket.id
         );
-        if (!game || !isOpenHostLobby(game.code, socket.id)) {
-            socket.emit('game-invite-error', 'lobby-unavailable');
+        if (existingGame && !isOpenHostLobby(existingGame.code, socket.id)) {
+            socket.emit('game-invite-error', existingGame.p2 ? 'lobby-occupied' : 'lobby-unavailable');
             return;
         }
 
@@ -917,13 +1107,40 @@ io.on('connection', (socket) => {
                 socket.emit('game-invite-error', 'not-friends');
                 return;
             }
-            if (socket.data.account !== account || !isOpenHostLobby(game.code, socket.id)) {
+            if (socket.data.account !== account) {
                 socket.emit('game-invite-error', 'lobby-unavailable');
                 return;
             }
             if (!accountSockets.has(recipientId) || !getAccountActivity(recipientId)) {
                 socket.emit('game-invite-error', 'player-offline');
                 return;
+            }
+
+            let game = Object.values(games).find(candidate =>
+                candidate.p1 && candidate.p1.socketId === socket.id
+            );
+            if (game && !isOpenHostLobby(game.code, socket.id)) {
+                socket.emit('game-invite-error', game.p2 ? 'lobby-occupied' : 'lobby-unavailable');
+                return;
+            }
+            if (!game) {
+                for (const otherCode of Object.keys(games)) {
+                    if (otherCode === 'TEST') continue;
+                    const otherGame = games[otherCode];
+                    if (otherGame && otherGame.p2 && otherGame.p2.socketId === socket.id) {
+                        clearSlotTimer(otherGame.p2);
+                        clearTokenTimer(otherGame.p2);
+                        otherGame.p2 = null;
+                        if (otherGame.status === 'frozen') otherGame.status = otherGame.gameState ? 'playing' : 'open';
+                        syncLegacy(otherGame);
+                        socket.leave(otherCode);
+                        if (otherGame.p1 && otherGame.p1.socketId) {
+                            io.to(otherGame.p1.socketId).emit('opponentLeft', 'Przeciwnik opuścił lobby.');
+                        }
+                        broadcastStatus(otherCode);
+                    }
+                }
+                game = createLobbyForSocket(socket);
             }
 
             const invitationId = crypto.randomUUID();
@@ -977,6 +1194,12 @@ io.on('connection', (socket) => {
                 removeGameInvitation(invitationId, 'lobby-closed');
                 return;
             }
+            const kickBan = getActiveKickBan(game, socket);
+            if (kickBan) {
+                const remainingSeconds = Math.max(1, Math.ceil((kickBan.expiresAt - Date.now()) / 1000));
+                socket.emit('join-error', `Zostałeś wyrzucony z tego lobby. Możesz dołączyć za ${remainingSeconds}s.`, 'kickedBan', { seconds: remainingSeconds });
+                return;
+            }
             const reservation = {
                 accountId: account.id,
                 timer: setTimeout(() => {
@@ -999,38 +1222,47 @@ io.on('connection', (socket) => {
     });
 
     socket.on('create-game', () => {
-        let gameCode;
-        do {
-            gameCode = Math.floor(100000 + Math.random() * 900000).toString();
-        } while (games[gameCode]);
+        createLobbyForSocket(socket);
+    });
 
-        games[gameCode] = {
-            code: gameCode,
-            status: 'open',
-            p1: null,
-            p2: null,
-            emptyTimer: null,
-            isClosed: false,
-            player1: null,
-            player2: null,
-            player1Nickname: null,
-            player2Nickname: null,
-            player1Ready: false,
-            player2Ready: false,
-            gameMode: null,
-            gameState: null,
-            selectionTimer: null
-        };
+    socket.on('kick-opponent', (data) => {
+        const gameCode = String((data && data.gameCode) || '').trim();
+        const game = games[gameCode];
+        if (!game || gameCode === 'TEST' || !game.p1 || game.p1.socketId !== socket.id) return;
+        if (!game.p2 || game.gameStarted || game.gameState || game.gameEnded) return;
 
-        const assigned = assignToGame(games[gameCode], socket, socket.data.nickname, true, true, null);
-        socket.join(gameCode);
-        socket.emit('game-created', {
-            gameCode,
-            isPlayer1: true,
-            role: 'p1',
-            token: assigned ? assigned.token : null
+        const kickedSlot = game.p2;
+        const kickedSocket = kickedSlot.socketId ? io.sockets.sockets.get(kickedSlot.socketId) : null;
+        const accountId = (kickedSocket && kickedSocket.data && kickedSocket.data.account && String(kickedSocket.data.account.id)) ||
+            kickedSlot.accountId || null;
+        const ip = (kickedSocket && getSocketIp(kickedSocket)) || kickedSlot.ip || null;
+
+        if (!Array.isArray(game.kickedBans)) game.kickedBans = [];
+        const now = Date.now();
+        game.kickedBans = game.kickedBans.filter(ban => ban && ban.expiresAt > now);
+        game.kickedBans.push({
+            accountId,
+            ip,
+            expiresAt: now + 30 * 1000
         });
-        console.log(`[LOBBY] Utworzono ${gameCode} przez ${socketLabel(socket)}`);
+
+        if (game.selectionTimer) {
+            clearInterval(game.selectionTimer);
+            game.selectionTimer = null;
+        }
+        clearSlotTimer(kickedSlot);
+        clearTokenTimer(kickedSlot);
+        game.p2 = null;
+        if (game.p1) game.p1.ready = false;
+        if (game.status === 'frozen') game.status = 'open';
+        syncLegacy(game);
+
+        if (kickedSocket) {
+            kickedSocket.leave(gameCode);
+            kickedSocket.emit('kicked-from-lobby', { gameCode });
+        }
+        socket.emit('opponent-kicked', { gameCode });
+        console.log(`[LOBBY] ${socketLabel(socket)} wyrzucił P2 z ${gameCode} (blokada 30s)`);
         broadcastStatus(gameCode);
     });
 
@@ -1048,6 +1280,20 @@ io.on('connection', (socket) => {
         if (gameCode === 'TEST' || game.isPublic) {
             socket.emit('join-error', 'Użyj innego trybu dla tej gry.', 'differentMode');
             return;
+        }
+        if (game.gameEnded) {
+            socket.emit('join-error', 'Gra została już zakończona.', 'gameEnded');
+            return;
+        }
+
+        const isReclaimingHost = Boolean(clientToken && game.p1 && clientToken === game.p1.token);
+        if (!isReclaimingHost) {
+            const kickBan = getActiveKickBan(game, socket);
+            if (kickBan) {
+                const remainingSeconds = Math.max(1, Math.ceil((kickBan.expiresAt - Date.now()) / 1000));
+                socket.emit('join-error', `Zostałeś wyrzucony z tego lobby. Możesz dołączyć za ${remainingSeconds}s.`, 'kickedBan', { seconds: remainingSeconds });
+                return;
+            }
         }
 
         if (game.inviteReservation &&
@@ -1071,13 +1317,22 @@ io.on('connection', (socket) => {
         socket.join(gameCode);
         tryUnfreeze(game);
 
+        const resumeGame = Boolean(!game.gameEnded && (
+            game.gameStarted ||
+            game.gameState ||
+            game.status === 'playing' ||
+            game.status === 'scoia-decision' ||
+            game.status === 'frozen'
+        ));
+
         socket.emit('join-success', {
             gameCode,
             isPlayer1: assigned.isPlayer1,
             role: assigned.role,
             player1Id: game.player1,
             player2Id: game.player2,
-            token: assigned.token
+            token: assigned.token,
+            resumeGame
         });
 
         if (assigned.role === 'p2') {
@@ -1091,7 +1346,7 @@ io.on('connection', (socket) => {
             io.to(game.p2.socketId).emit('opponent-joined', { opponentId: socket.id });
         }
 
-        console.log(`[LOBBY] ${socketLabel(socket)} dołączył do ${gameCode} jako ${assigned.role}`);
+        console.log(`[LOBBY] ${socketLabel(socket)} dołączył do ${gameCode} jako ${assigned.role}${resumeGame ? ' (powrót do gry)' : ''}`);
         broadcastStatus(gameCode);
     });
 
@@ -1108,6 +1363,11 @@ io.on('connection', (socket) => {
         const game = games[gameCode];
         if (!game) {
             socket.emit('join-error', 'Lobby nie istnieje lub wygasło.', 'lobbyExpired');
+            return;
+        }
+
+        if (gameCode !== 'TEST' && game.gameEnded) {
+            socket.emit('join-error', 'Gra została już zakończona.', 'lobbyExpired');
             return;
         }
 
@@ -1158,12 +1418,31 @@ io.on('connection', (socket) => {
             return;
         }
 
+        refreshConnectionFlags(game);
+        const p1Alive = Boolean(game.p1 && game.p1.connected && isSocketAlive(game.p1.socketId));
+        const p2Alive = Boolean(game.p2 && game.p2.connected && isSocketAlive(game.p2.socketId));
+        const isMatchingP1 = Boolean(game.p1 && (game.p1.socketId === socket.id || (clientToken && clientToken === game.p1.token)));
+        const isMatchingP2 = Boolean(game.p2 && (game.p2.socketId === socket.id || (clientToken && clientToken === game.p2.token)));
+        if (p1Alive && p2Alive && !isMatchingP1 && !isMatchingP2) {
+            socket.emit('join-error', 'Gra jest już pełna!', 'gameFull');
+            return;
+        }
+        if (!isMatchingP1) {
+            const kickBan = getActiveKickBan(game, socket);
+            if (kickBan) {
+                const remainingSeconds = Math.max(1, Math.ceil((kickBan.expiresAt - Date.now()) / 1000));
+                socket.emit('join-error', `Zostałeś wyrzucony z tego lobby. Możesz dołączyć za ${remainingSeconds}s.`, 'kickedBan', { seconds: remainingSeconds });
+                return;
+            }
+        }
+
         const assigned = assignToGame(game, socket, nickname, preferredIsP1, true, clientToken);
         if (!assigned) {
             socket.emit('join-error', 'Nie można dołączyć – brak prawidłowego tokena lub gra pełna.', 'invalidToken');
             return;
         }
 
+        game.gameStarted = true;
         socket.join(gameCode);
         tryUnfreeze(game);
 
@@ -1179,7 +1458,7 @@ io.on('connection', (socket) => {
         console.log(`[LOBBY] Rejoin ${socketLabel(socket)} → ${gameCode} jako ${assigned.role} (host/P1 prefer=${preferredIsP1})`);
         broadcastStatus(gameCode);
 
-        if (game.gameState && (game.status === 'playing' || game.status === 'scoia-decision')) {
+        if (game.gameState && (game.status === 'playing' || game.status === 'scoia-decision' || game.status === 'frozen')) {
             console.log(`[LOBBY] ${gameCode} – rejoin w trakcie gry → resume`);
             socket.emit('resume-in-game', {
                 gameCode: gameCode,
@@ -1380,6 +1659,12 @@ io.on('connection', (socket) => {
     });
 
     socket.on('send-to-p2', (data) => {
+        if (data && data.message && data.message.type === 'start-game') {
+            const game = Object.values(games).find(candidate =>
+                candidate.p1 && candidate.p1.socketId === socket.id
+            );
+            if (game) game.gameStarted = true;
+        }
         if (data && data.player2Id) {
             io.to(data.player2Id).emit('message-from-p1', data.message);
         }
@@ -1392,22 +1677,11 @@ io.on('connection', (socket) => {
             const game = games[gameCode];
             if (!game || !game.p1 || game.p1.socketId !== socket.id) continue;
 
-            cancelLobbyInvitations(gameCode);
-            clearInviteReservation(game);
-            if (game.p2 && game.p2.socketId) {
-                io.to(game.p2.socketId).emit('opponent-left', 'Host zamknął lobby.');
+            if (game.gameEnded) {
+                closeEndedLobby(gameCode);
+                continue;
             }
-            clearEmptyTimer(game);
-            if (game.p1) {
-                clearSlotTimer(game.p1);
-                clearTokenTimer(game.p1);
-            }
-            if (game.p2) {
-                clearSlotTimer(game.p2);
-                clearTokenTimer(game.p2);
-            }
-            delete games[gameCode];
-            console.log(`[LOBBY] Usunięto ${gameCode} (host z menu)`);
+            removeHostLobby(gameCode, 'host z menu');
         }
     });
 
@@ -1418,15 +1692,11 @@ io.on('connection', (socket) => {
             const game = games[gameCode];
             if (!game || !game.p2 || game.p2.socketId !== socket.id) continue;
 
-            clearSlotTimer(game.p2);
-            clearTokenTimer(game.p2);
-            game.p2 = null;
-            if (game.status === 'frozen') game.status = game.gameState ? 'playing' : 'open';
-            syncLegacy(game);
-            if (game.p1 && game.p1.socketId) {
-                io.to(game.p1.socketId).emit('opponentLeft', message || 'Przeciwnik opuścił lobby.');
+            if (game.gameEnded) {
+                closeEndedLobby(gameCode);
+                continue;
             }
-            broadcastStatus(gameCode);
+            removeGuestFromLobby(gameCode, message);
         }
     });
 
@@ -1453,6 +1723,19 @@ io.on('connection', (socket) => {
                     scheduleTestCleanup();
                 }
                 continue;
+            }
+            const game = games[gameCode];
+            if (!game) continue;
+            if (!game.gameStarted && !game.gameState && !game.gameEnded) {
+                if (game.p1 && game.p1.socketId === socket.id) {
+                    removeHostLobby(gameCode, 'host rozłączył się w lobby');
+                    continue;
+                }
+                if (game.p2 && game.p2.socketId === socket.id) {
+                    removeGuestFromLobby(gameCode, 'Przeciwnik opuścił lobby.');
+                    console.log(`[LOBBY] P2 rozłączył się w lobby ${gameCode} — usunięto z lobby`);
+                    continue;
+                }
             }
             markDisconnected(gameCode, socket.id);
         }

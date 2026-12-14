@@ -42,6 +42,7 @@
                     <button type="button" class="menu-btn" id="btnPlay" data-locale="bplay"></button>
                     <button type="button" class="menu-btn" id="btnSettings" data-locale="bsetings"></button>
                     <button type="button" class="menu-btn" id="btnInfo" data-locale="binfo"></button>
+                    <button type="button" class="menu-btn menu-btn-alert" id="btnAlert" hidden>!Alert!</button>
                 </nav>
             </header>
             <nav class="footer-actions" aria-label="" data-locale-aria="footer.shortcuts">
@@ -135,15 +136,15 @@
                 <div class="panel-divider" aria-hidden="true"></div>
                 <div class="language-list">
                     <button type="button" data-lang="pl"><img src="asset/flag/pl.webp" alt=""><span>Polski</span><small>W pełni dostępny</small></button>
-                    <button type="button" data-lang="en"><img src="asset/flag/en.webp" alt=""><span>English</span><small>Lobby - 100%. In-game - not yet</small></button>
-                    <button type="button" data-lang="cz"><img src="asset/flag/cz.webp" alt=""><span>Čeština</span><small>Lobby - 100%. Ve hře - zatím ne</small></button>
-                    <button type="button" data-lang="de"><img src="asset/flag/de.webp" alt=""><span>Deutsch</span><small>Lobby - 100%. Im Spiel - noch nicht</small></button>
-                    <button type="button" data-lang="es"><img src="asset/flag/es.webp" alt=""><span>Español</span><small>Lobby - 100%. En la partida - aún no</small></button>
-                    <button type="button" data-lang="fr"><img src="asset/flag/fr.webp" alt=""><span>Français</span><small>Lobby - 100%. En jeu - pas encore</small></button>
-                    <button type="button" data-lang="it"><img src="asset/flag/it.webp" alt=""><span>Italiano</span><small>Lobby - 100%. In partita - non ancora</small></button>
-                    <button type="button" data-lang="ru"><img src="asset/flag/ru.webp" alt=""><span>Русский</span><small>Лобби - 100%. В игре - пока нет</small></button>
-                    <button type="button" data-lang="ua"><img src="asset/flag/ua.webp" alt=""><span>Українська</span><small>Лоббі - 100%. У грі - поки ні</small></button>
-                    <button type="button" data-lang="br"><img src="asset/flag/br.webp" alt=""><span>Português</span><small>Lobby - 100%. No jogo - ainda não</small></button>
+                    <button type="button" data-lang="en"><img src="asset/flag/en.webp" alt=""><span>English</span><small>Lobby - 100%. Game – everything except the cards</small></button>
+                    <button type="button" data-lang="es"><img src="asset/flag/es.webp" alt=""><span>Español</span><small>Lobby - 100%. Juego: todo excepto las cartas.</small></button>
+                    <button type="button" data-lang="cz"><img src="asset/flag/cz.webp" alt=""><span>Čeština</span><small>Lobby - 100%. Hra - všechno kromě karet</small></button>
+                    <button type="button" data-lang="br"><img src="asset/flag/br.webp" alt=""><span>Português (Br)</span><small>Lobby - 100%. Jogo - tudo exceto as cartas.</small></button>
+                    <button type="button" data-lang="de"><img src="asset/flag/de.webp" alt=""><span>Deutsch</span><small>Lobby - 100%. Das Spiel – alles außer den Karten</small></button>
+                    <button type="button" data-lang="fr"><img src="asset/flag/fr.webp" alt=""><span>Français</span><small>Lobby - 100%. Jeu - tout sauf les cartes</small></button>
+                    <button type="button" data-lang="it"><img src="asset/flag/it.webp" alt=""><span>Italiano</span><small>Lobby - 100%. Gioco - tutto tranne le carte</small></button>
+                    <button type="button" data-lang="ru"><img src="asset/flag/ru.webp" alt=""><span>Русский</span><small>Лобби - 100%. Игра — всё, кроме карт.</small></button>
+                    <button type="button" data-lang="ua"><img src="asset/flag/ua.webp" alt=""><span>Українська</span><small>Лоббі - 100%. Гра - все, крім карт</small></button>
                 </div>
             </section>
             <section class="optional-content" data-panel="account" hidden>
@@ -316,6 +317,9 @@
                                 <button type="button" class="image-button player-icon-button player-edit-toggle" id="toggleOpponentEdit" aria-disabled="true" title="" data-locale-title="lobby.opponentEditHint" aria-pressed="false">
                                     <img src="asset/edit_accept.webp" alt="" data-locale-alt="lobby.allowOpponentEdit">
                                 </button>
+                                <button type="button" class="image-button player-icon-button" id="kickOpponentBtn" hidden title="" data-locale-title="lobby.kickOpponentHint">
+                                    <img src="asset/konto_minus.webp" alt="" data-locale-alt="lobby.kickOpponent">
+                                </button>
                             </span>
                             <span class="ready-state" data-locale="lobby.notReady"></span>
                         </p>
@@ -390,6 +394,18 @@
                 <div class="alert-divider" aria-hidden="true"></div>
                 <p id="alertInformation" class="alert-information"></p>
             </section>
+        </section>
+    </div>
+    <div id="confirmModal" class="alert-modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+        <section class="alert-card confirm-card">
+            <button type="button" id="confirmClose" class="alert-close" aria-label="" data-locale-aria="common.close">×</button>
+            <h1 id="confirmTitle" class="alert-title confirm-title"></h1>
+            <div class="alert-divider" aria-hidden="true"></div>
+            <p id="confirmMessage" class="alert-information confirm-message"></p>
+            <div class="confirm-actions">
+                <button type="button" id="confirmCancel" class="gold-button confirm-cancel" data-locale="common.cancel"></button>
+                <button type="button" id="confirmAccept" class="gold-button confirm-accept" data-locale="common.confirm"></button>
+            </div>
         </section>
     </div>
     <div id="cookieBanner" class="cookie-banner" hidden>

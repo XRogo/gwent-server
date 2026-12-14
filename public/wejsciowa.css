@@ -281,6 +281,8 @@ button { color: inherit; }
 .menu-btn:hover, .menu-btn:focus-visible { color: var(--gold-light); }
 .menu-btn:hover::after, .menu-btn:focus-visible::after { opacity: 1; }
 .menu-btn:hover::before, .menu-btn:focus-visible::before { opacity: 0.9; transform: scaleX(1); }
+.menu-btn-alert { color: #e26455; }
+.menu-btn-alert:hover, .menu-btn-alert:focus-visible { color: #ff8a7c; }
 
 .footer-actions {
     position: absolute;
@@ -436,7 +438,7 @@ button { color: inherit; }
 .changelog-list li { margin: 0.25rem 0; }
 .changelog-list ul { margin: 0.12rem 0 0.12rem; }
 .changelog-list ul li { margin: 0.12rem 0; font-size: 0.75em; }
-.changelog-img { display: block; width: 100%; aspect-ratio: 1 / 1; margin-top: 0.6rem; object-fit: cover; }
+.changelog-img { display: block; width: 100%; height: auto; margin-top: 0.6rem; }
 
 .subtabs, .mode-heading {
     display: flex;
@@ -572,7 +574,8 @@ button { color: inherit; }
 .friend-row button:disabled { cursor: not-allowed; opacity: .48; }
 .friend-row .friend-action-icon-button { display: grid; width: 3rem; height: 3rem; flex: 0 0 3rem; place-items: center; padding: .2rem; }
 .friend-action-icon-button img { width: 100%; height: 100%; object-fit: contain; }
-.account-game-invite-row .friend-person { flex: 1 1 100%; }
+.account-game-invite-row .friend-person { flex: 1 1 auto; }
+.account-game-invite-row .friend-actions { flex: 0 0 auto; flex-wrap: nowrap; }
 .invite-lobby-friend { flex: 0 0 auto; white-space: nowrap; }
 .invite-lobby-friend:disabled { cursor: not-allowed; opacity: .45; }
 .info-inline { font-size: 1.35rem; line-height: 1.35; }
@@ -742,7 +745,8 @@ button { color: inherit; }
 .lobby-divider .vertical-bar { width: 8rem; width: 100cqh; height: 0.68rem; }
 .create-lobby { width: 100%; min-height: 4.8rem; }
 .lobby-code-row { display: flex; width: 100%; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.15rem; }
-.lobby-code-row span { min-width: 0; color: var(--gold-light); font-size: 1.45rem; text-align: center; overflow-wrap: anywhere; }
+/* Wielkość liter i liczb "Kod lobby: xxxxxx" (domyślnie 1.45rem + 40% = 2.03rem) */
+.lobby-code-row span, #lobbyCode { min-width: 0; color: var(--gold-light); font-size: 2.03rem; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
 .lobby-code-row .image-button { width: 3rem; height: 3rem; }
 .image-button { display: grid; width: 3.5rem; height: 3.5rem; flex: 0 0 auto; place-items: center; padding: 0.2rem; border: 0; background: transparent; cursor: pointer; }
 .image-button img { max-width: 100%; max-height: 100%; object-fit: contain; }
@@ -812,7 +816,7 @@ button { color: inherit; }
 .invitation-toast-row .invitation-icon-button { flex: 0 0 3.2rem; }
 .invitation-icon-button img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .invitation-icon-button:hover { filter: brightness(1.2); transform: scale(1.08); }
-.account-game-invite-row .invitation-icon-button { width: 2.8rem; height: 2.8rem; }
+.account-game-invite-row .invitation-icon-button { width: 2.8rem; height: 2.8rem; flex: 0 0 2.8rem; padding: .2rem; }
 
 .alert-modal {
     position: fixed;
@@ -871,6 +875,27 @@ button { color: inherit; }
     line-height: 1.55;
     white-space: pre-wrap;
 }
+.confirm-modal { z-index: 110; }
+.confirm-card { width: min(500px, calc(100vw - 2.5rem)); padding: clamp(1.75rem, 4vw, 2.6rem); }
+.confirm-title { font-size: clamp(1.4rem, 3.6vw, 2.2rem); }
+.confirm-message { font-size: clamp(1.1rem, 2.2vw, 1.4rem); }
+.confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.85rem;
+    margin-top: 1.65rem;
+}
+.confirm-actions .gold-button { min-width: 8.5rem; }
+.confirm-accept {
+    border-color: rgba(215, 92, 78, 0.72);
+    background: linear-gradient(180deg, rgba(142, 33, 26, 0.48), rgba(0, 0, 0, 0.72));
+    color: #ffd7cf;
+}
+.confirm-accept:hover:not(:disabled) {
+    border-color: #f08374;
+    background-color: rgba(168, 42, 33, 0.35);
+}
 .orientation-warning { display: none; }
 
 .fullscreen-btn {
@@ -887,7 +912,7 @@ button { color: inherit; }
     border: 0;
     background: transparent;
     cursor: pointer;
-    transition: transform 0.2s;
+    transition: transform 0.2s, bottom 0.2s ease;
 }
 .fullscreen-btn img { width: 100%; height: 100%; object-fit: contain; }
 .fullscreen-btn:hover { transform: scale(1.1); }
