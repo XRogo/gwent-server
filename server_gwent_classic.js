@@ -301,10 +301,20 @@ function initializeGameLeaders(game) {
     }
 }
 
+function getReviveableCards(grave) {
+    const EXCLUDED_NUMERS = ['000', '001', '002', '003', '004', '005', '006', '007', '008'];
+    return (grave || []).filter(gNum => {
+        const c = cards.find(x => String(x.numer) === String(gNum));
+        return c && !c.bohater && !EXCLUDED_NUMERS.includes(String(gNum)) &&
+            !['mroz', 'mgla', 'deszcz', 'sztorm', 'niebo'].includes(c.moc) &&
+            c.typ !== 'specjalna' && c.moc !== 'rog';
+    });
+}
+
 function executeMedicResurrection(game, gameCode, socket, io, isPlayer1, cardNumer, targetRow) {
     const state = game.gameState;
     const grave = isPlayer1 ? state.p1Graveyard : state.p2Graveyard;
-    const cardIdx = grave.indexOf(cardNumer);
+    const cardIdx = grave.findIndex(gNum => String(gNum) === String(cardNumer));
     if (cardIdx !== -1) {
         grave.splice(cardIdx, 1);
         let finalRow = targetRow || `${isPlayer1 ? 'p1' : 'p2'}R1`;
@@ -392,11 +402,7 @@ function executeMedicResurrection(game, gameCode, socket, io, isPlayer1, cardNum
 
         let chainMedic = false;
         if (revivedCardObj && revivedCardObj.moc === 'medyk') {
-            const EXCLUDED_NUMERS = ['000', '001', '002', '003', '004', '005', '006', '007', '008'];
-            const reviveable = grave.filter(gNum => {
-                const c = cards.find(x => String(x.numer) === String(gNum));
-                return c && !c.bohater && !EXCLUDED_NUMERS.includes(String(gNum)) && !['mroz', 'mgla', 'deszcz', 'sztorm', 'niebo'].includes(c.moc) && c.typ !== 'specjalna' && c.moc !== 'rog';
-            });
+            const reviveable = getReviveableCards(grave);
             if (reviveable.length > 0) {
                 // Czy Emhyr 2005 jest aktywny i to nie jest bohater?
                 const isEmhyr2005Active = String(game.player1Leader) === '2005' || String(game.player2Leader) === '2005';
@@ -526,6 +532,32 @@ function executeMedicResurrection(game, gameCode, socket, io, isPlayer1, cardNum
                 }
             });
         }
+    } else {
+        console.warn(`[GAME CLASSIC] [${gameCode}] Medic card ${cardNumer} not found in graveyard; clearing medicPending.`);
+        state.medicPending = false;
+        const oppSide = isPlayer1 ? 'p2' : 'p1';
+        if (!state[oppSide + 'Passed']) {
+            state.currentTurn = isPlayer1 ? game.player2 : game.player1;
+        }
+        io.to(gameCode).emit('board-updated', {
+            board: state.board,
+            currentTurn: state.currentTurn,
+            p1HandCount: state.p1Hand.length,
+            p2HandCount: state.p2Hand.length,
+            p1Lives: state.p1Lives,
+            p2Lives: state.p2Lives,
+            p1Passed: state.p1Passed,
+            p2Passed: state.p2Passed,
+            p1LeaderUsed: state.p1LeaderUsed,
+            p2LeaderUsed: state.p2LeaderUsed,
+            p1LeaderBlocked: state.p1LeaderBlocked,
+            p2LeaderBlocked: state.p2LeaderBlocked,
+            medicPending: false,
+            p1Graveyard: state.p1Graveyard,
+            p2Graveyard: state.p2Graveyard,
+            p1Hand: state.p1Hand,
+            p2Hand: state.p2Hand
+        });
     }
 }
 
@@ -1033,6 +1065,22 @@ function registerClassicGwentEvents(socket, io, games) {
 
         socket.join(gameCode);
 
+        let pendingReviveable = null;
+        if (state.medicPending && state.currentTurn === socket.id) {
+            const myGrave = isPlayer1 ? state.p1Graveyard : state.p2Graveyard;
+            const reviveable = getReviveableCards(myGrave);
+            if (reviveable.length > 0) {
+                pendingReviveable = reviveable;
+            } else {
+                state.medicPending = false;
+                const oppSide = isPlayer1 ? 'p2' : 'p1';
+                if (!state[oppSide + 'Passed']) {
+                    state.currentTurn = isPlayer1 ? game.player2 : game.player1;
+                    state.currentTurnSide = oppSide;
+                }
+            }
+        }
+
         socket.emit('init-game-state', {
             hand: isPlayer1 ? state.p1Hand : state.p2Hand,
             deck: isPlayer1 ? state.p1Deck : state.p2Deck,
@@ -1063,8 +1111,13 @@ function registerClassicGwentEvents(socket, io, games) {
             p1Passed: state.p1Passed,
             p2Passed: state.p2Passed,
             p1HandCount: state.p1Hand ? state.p1Hand.length : 0,
-            p2HandCount: state.p2Hand ? state.p2Hand.length : 0
+            p2HandCount: state.p2Hand ? state.p2Hand.length : 0,
+            medicPending: !!state.medicPending
         });
+
+        if (pendingReviveable) {
+            socket.emit('medic-revive-prompt', { graveyard: pendingReviveable });
+        }
 
         console.log(`[GAME CLASSIC] [${gameCode}] ID Sync: ${isPlayer1 ? 'P1' : 'P2'} reconn as ${socket.id}. Turn: ${state.currentTurn}`);
     });
@@ -1398,11 +1451,7 @@ function registerClassicGwentEvents(socket, io, games) {
                     // Medic logic (Medyk)
                     if (cardObj.moc === 'medyk') {
                         const grave = isPlayer1 ? state.p1Graveyard : state.p2Graveyard;
-                        const EXCLUDED_NUMERS = ['000', '001', '002', '003', '004', '005', '006', '007', '008'];
-                        const reviveable = grave.filter(gNum => {
-                            const c = cards.find(x => String(x.numer) === String(gNum));
-                            return c && !c.bohater && !EXCLUDED_NUMERS.includes(String(gNum)) && !['mroz', 'mgla', 'deszcz', 'sztorm', 'niebo'].includes(c.moc) && c.typ !== 'specjalna' && c.moc !== 'rog';
-                        });
+                        const reviveable = getReviveableCards(grave);
 
                         if (reviveable.length > 0) {
                             const isEmhyr2005Active = String(game.player1Leader) === '2005' || String(game.player2Leader) === '2005';

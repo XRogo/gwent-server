@@ -2,7 +2,7 @@ import cards from './cards.js';
 import { getCardImage } from './cardImages.js';
 import { renderCardHTML, getPowerImage } from './bcard_render.js';
 import * as moce from './moce.js';
-import { showPowiek, renderPowiek, updateMulliganSwaps } from './rcard.js';
+import { showPowiek, hidePowiek, renderPowiek, updateMulliganSwaps } from './rcard.js';
 import { krole } from './krole.js';
 import { isLeaderUsable } from './krol_code.js';
 import { showPrzejscie, hidePrzejscie, getIsShowing } from './przejsciakod.js';
@@ -1107,6 +1107,7 @@ export function initGameBoard(socket, gameCode, isPlayer1, nick) {
 
             if (data.currentTurn) currentTurn = data.currentTurn;
             else currentTurn = null;
+            isMedicPending = Boolean(data.medicPending);
             isProcessingMove = false;
             if (data.board) boardState = data.board;
 
@@ -1812,19 +1813,22 @@ export function initGameBoard(socket, gameCode, isPlayer1, nick) {
 
     socket.on('medic-revive-prompt', (data) => {
         console.log("[BOARD] Received medic-revive-prompt", data);
-        if (!data.graveyard || data.graveyard.length === 0) {
+        if (!data || !Array.isArray(data.graveyard) || data.graveyard.length === 0) {
             isMedicPending = false;
+            if (window.socket && gameCodeLocal) {
+                window.socket.emit('medic-cancel', { gameCode: gameCodeLocal, isPlayer1: isPlayer1Local });
+            }
             return;
         }
 
-        isMedicPending = true;
         const graveObjs = data.graveyard.map(num => {
             const c = cards.find(card => String(card.numer) === String(num));
             return c ? { ...c, _id: Math.random() } : null;
         }).filter(Boolean);
 
-        if (graveObjs.length > 0 && typeof window.showPowiek === 'function') {
-            window.showPowiek(graveObjs, 0, 'graveyard', {
+        if (graveObjs.length > 0) {
+            isMedicPending = true;
+            showPowiek(graveObjs, 0, 'graveyard', {
                 isMedic: true,
                 onSelect: (selectedCard) => {
                     console.log(`[BOARD] Medic revived card ${selectedCard.numer}`);
@@ -1839,7 +1843,7 @@ export function initGameBoard(socket, gameCode, isPlayer1, nick) {
                     if (rType === 1) targetRowStr = `${side}R1`;
                     else if (rType === 2) targetRowStr = `${side}R2`;
                     else if (rType === 3) targetRowStr = `${side}R3`;
-                    else if (rType === 4) targetRowStr = `${side}R1`;
+                    else targetRowStr = `${side}R1`;
 
                     window.socket.emit('play-medic-resurrection', {
                         gameCode: gameCodeLocal,
@@ -1847,11 +1851,14 @@ export function initGameBoard(socket, gameCode, isPlayer1, nick) {
                         cardNumer: selectedCard.numer,
                         targetRow: targetRowStr
                     });
-                    if (window.hidePowiek) window.hidePowiek();
+                    hidePowiek();
                 }
             });
         } else {
             isMedicPending = false;
+            if (window.socket && gameCodeLocal) {
+                window.socket.emit('medic-cancel', { gameCode: gameCodeLocal, isPlayer1: isPlayer1Local });
+            }
         }
     });
 
@@ -2853,7 +2860,7 @@ function renderHand() {
             if (isMulliganActive) return;
 
             const isMyTurn = (currentTurn === window.socket.id);
-            if (!isMyTurn || playerPassed || isProcessingMove) return;
+            if (!isMyTurn || playerPassed || isProcessingMove || isMedicPending) return;
 
             // Toggle: kliknięcie na wybraną kartę odznacza ją
             if (window.proposedCard === card) {
@@ -3341,8 +3348,8 @@ function confirmPlayProposed(targetData = {}) {
     if (window.proposedCancelling) return;
 
     // Zablokuj natychmiast — zapobiega podwójnym wywołaniom przy szybkich kliknięciach
-    if (isProcessingMove) {
-        console.log("[BOARD] Blocked: isProcessingMove already true.");
+    if (isProcessingMove || isMedicPending) {
+        console.log("[BOARD] Blocked: isProcessingMove or isMedicPending already true.");
         return;
     }
     isProcessingMove = true;
@@ -3967,9 +3974,10 @@ function renderLeaders(overlay) {
         img.onclick = (e) => {
             e.stopPropagation();
             if (isOpponent || !canUse) {
-                if (window.showPowiek) window.showPowiek([leaderObj], 0, 'game');
+                showPowiek([leaderObj], 0, 'game');
                 return;
             }
+            if (isMedicPending) return;
             if (window.proposedCard === leaderObj) {
                 window.proposedCard = null;
                 window.lastProposedStartRect = null;

@@ -1181,4 +1181,6 @@ export function updateMulliganSwaps(count) {
         swapInfo.textContent = t('game.mulligan.chooseCard', { count });
     }
 }
+window.showPowiek = showPowiek;
+window.hidePowiek = hidePowiek;
 window.updateMulliganSwaps = updateMulliganSwaps;
