@@ -1711,12 +1711,12 @@ io.on('connection', (socket) => {
     });
 
     socket.on('p1Left', () => {
-        slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'left (host), lobby closed' });
         for (const gameCode of Object.keys(games)) {
             if (gameCode === 'TEST') continue;
             const game = games[gameCode];
             if (!game || !game.p1 || game.p1.socketId !== socket.id) continue;
 
+            slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'left (host), lobby closed' });
             if (game.gameEnded) {
                 closeEndedLobby(gameCode);
                 continue;
@@ -1726,12 +1726,12 @@ io.on('connection', (socket) => {
     });
 
     socket.on('p2Left', (message) => {
-        slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'left' });
         for (const gameCode of Object.keys(games)) {
             if (gameCode === 'TEST') continue;
             const game = games[gameCode];
             if (!game || !game.p2 || game.p2.socketId !== socket.id) continue;
 
+            slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'left' });
             if (game.gameEnded) {
                 closeEndedLobby(gameCode);
                 continue;
