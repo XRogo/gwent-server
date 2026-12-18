@@ -13,6 +13,18 @@ const {
     getAccountBySessionToken,
     getPool
 } = require('./accounts');
+const {
+    sanitizeNick,
+    formatNick,
+    serverActor,
+    resolvePlayerLabel,
+    resolveSideLabel,
+    cardsList,
+    slog,
+    slogDebug,
+    slogError,
+    slogWarn
+} = require('./server_log');
 
 const app = express();
 const server = http.createServer(app);
@@ -140,12 +152,12 @@ app.post('/api/bug-reports', (req, res, next) => {
             signal: abortController.signal
         });
         if (!response.ok) {
-            console.error(`[BUG REPORT] Discord webhook returned HTTP ${response.status}.`);
+            slogError('BUG', { actor: serverActor(), msg: `webhook returned HTTP ${response.status}` });
             return res.status(502).json({ error: 'Discord nie przyjął zgłoszenia.' });
         }
         res.json({ ok: true });
     } catch (error) {
-        console.error(`[BUG REPORT] Webhook request failed (${error.name || 'unknown error'}).`);
+        slogError('BUG', { actor: serverActor(), msg: `webhook request failed (${error.name || 'unknown error'})` });
         res.status(502).json({ error: 'Nie udało się połączyć z Discordem.' });
     } finally {
         clearTimeout(webhookTimeout);
@@ -354,8 +366,19 @@ function generateToken() {
 }
 
 function socketLabel(socket) {
-    const nickname = (socket.data.nickname || 'Gość').replace(/[\u0000-\u001f\u007f]/g, '');
+    // legacy helper kept for rare call sites; prefer resolvePlayerLabel + slog
+    const nickname = sanitizeNick(socket && socket.data && socket.data.nickname) || 'guest';
     return `${nickname} (${socket.id})`;
+}
+
+function findLobbyForSocket(socketId) {
+    for (const [code, game] of Object.entries(games)) {
+        if (!game || code === 'TEST') continue;
+        if (game.p1 && game.p1.socketId === socketId) return code;
+        if (game.p2 && game.p2.socketId === socketId) return code;
+        if (game.player1 === socketId || game.player2 === socketId) return code;
+    }
+    return null;
 }
 
 function isSocketAlive(socketId) {
@@ -397,7 +420,7 @@ function scheduleEmptyDelete(gameCode) {
 
     game.emptyTimer = setTimeout(() => {
         if (games[gameCode] && occupiedSlots(games[gameCode]) === 0) {
-            console.log(`[LOBBY] ${gameCode} usunięte – 0/2 przez 30s`);
+            slog('LOBBY', { lobby: gameCode, actor: serverActor(), msg: 'deleted lobby (empty 30s)' });
             delete games[gameCode];
         }
     }, EMPTY_LOBBY_MS);
@@ -427,7 +450,7 @@ function scheduleSlotRelease(gameCode, which) {
         const g = games[gameCode];
         if (!g || !g[which] || g[which].connected) return;
 
-        console.log(`[LOBBY] ${gameCode} slot ${which} zwolniony po 5 min offline`);
+        slog('LOBBY', { lobby: gameCode, actor: serverActor(), msg: `freed slot ${which.toUpperCase()} (5 min offline)` });
         clearTokenTimer(g[which]);
         g[which] = null;
         syncLegacy(g);
@@ -452,7 +475,10 @@ function scheduleTokenExpiry(gameCode, which) {
         const g = games[gameCode];
         if (!g || !g[which] || g[which].connected) return;
 
-        console.log(`[TOKEN] ${gameCode} ${which} – token wygasł po 20s offline`);
+        const tokenNick = which === 'p1'
+            ? ((game.p1 && game.p1.nickname) || game.player1Nickname)
+            : ((game.p2 && game.p2.nickname) || game.player2Nickname);
+        slog('TOKEN', { lobby: gameCode, actor: serverActor(), msg: `token of ${formatNick(tokenNick)} expired (20s offline)` });
         g[which].token = null;
         g[which].tokenLocked = false;
     }, TOKEN_LOCK_MS);
@@ -508,7 +534,7 @@ function broadcastStatus(gameCode, specificSocket = null) {
     refreshConnectionFlags(game);
     syncLegacy(game);
     const statusData = buildStatus(game);
-    console.log(`[STATUS] ${gameCode} P1:${statusData.player1Connected} P2:${statusData.player2Connected} status=${game.status}`);
+    slogDebug('STATUS', { lobby: gameCode, actor: serverActor(), msg: `P1:${statusData.player1Connected} P2:${statusData.player2Connected} status=${game.status}` });
 
     if (specificSocket) specificSocket.emit('opponent-status', statusData);
     else io.to(gameCode).emit('opponent-status', statusData);
@@ -517,7 +543,7 @@ function broadcastStatus(gameCode, specificSocket = null) {
 function tryUnfreeze(game) {
     if (game.status === 'frozen' && game.p1 && game.p1.connected && game.p2 && game.p2.connected) {
         game.status = game.gameState ? 'playing' : 'open';
-        console.log(`[LOBBY] ${game.code || '?'} odmrożone`);
+        slog('LOBBY', { lobby: game.code || '?', actor: serverActor(), msg: 'unfroze lobby' });
     }
 }
 
@@ -582,7 +608,7 @@ function closeEndedLobby(gameCode) {
     clearLobbyTimers(game);
     io.to(gameCode).emit('ended-lobby-closed');
     delete games[gameCode];
-    console.log(`[LOBBY] Usunięto ${gameCode} po zakończonej grze (1 gracz opuścił lobby)`);
+    slog('LOBBY', { lobby: gameCode, actor: serverActor(), msg: 'deleted lobby (game ended, 1 player left)' });
 }
 
 function removeHostLobby(gameCode, logReason) {
@@ -595,7 +621,7 @@ function removeHostLobby(gameCode, logReason) {
     }
     clearLobbyTimers(game);
     delete games[gameCode];
-    console.log(`[LOBBY] Usunięto ${gameCode} (${logReason})`);
+    slog('LOBBY', { lobby: gameCode, actor: serverActor(), msg: `deleted lobby (${logReason})` });
 }
 
 function removeGuestFromLobby(gameCode, message) {
@@ -652,7 +678,7 @@ function createLobbyForSocket(socket) {
         role: 'p1',
         token: assigned ? assigned.token : null
     });
-    console.log(`[LOBBY] Utworzono ${gameCode} przez ${socketLabel(socket)}`);
+    slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, games[gameCode]), msg: 'created lobby' });
     broadcastStatus(gameCode);
     return games[gameCode];
 }
@@ -812,7 +838,12 @@ function markDisconnected(gameCode, socketId) {
     }
     syncLegacy(game);
 
-    console.log(`[LOBBY] ${which} offline w ${gameCode} (status=${game.status}) – token ważny 20s`);
+    {
+        const offNick = which === 'p1'
+            ? ((game.p1 && game.p1.nickname) || game.player1Nickname)
+            : ((game.p2 && game.p2.nickname) || game.player2Nickname);
+        slog('LOBBY', { lobby: gameCode, actor: formatNick(offNick), msg: 'offline (token 20s, slot freed after 5 min)' });
+    }
     scheduleTokenExpiry(gameCode, which);
     scheduleSlotRelease(gameCode, which);
     broadcastStatus(gameCode);
@@ -925,7 +956,7 @@ function clearSocketAccount(socket) {
     }
     notifyAccountActivity(account.id);
     notifyFriendsOfPresence(account.id).catch(error => {
-        console.error('[ACCOUNT] Nie udało się rozgłosić rozłączenia:', error);
+        slogError('ACCOUNT', { actor: serverActor(), msg: 'failed to broadcast disconnect', err: error });
     });
 }
 
@@ -943,7 +974,7 @@ function scheduleTestCleanup() {
         }
 
         if (!hostOk && !p2Ok) {
-            console.log('[TEST] Lobby wyczyszczone – nikt online przez 60s (lobby)');
+            slog('TEST', { actor: serverActor(), msg: 'lobby cleared (nobody online 60s)' });
             delete games['TEST'];
         }
     }, 60 * 1000);
@@ -962,7 +993,7 @@ io.on('connection', (socket) => {
     socket.data.nickname = typeof handshakeNickname === 'string'
         ? handshakeNickname.trim().slice(0, 24)
         : '';
-    console.log(`[CONN] Nowy użytkownik połączony: ${socketLabel(socket)}`);
+    slog('CONN', { actor: resolvePlayerLabel(socket, null), msg: `connected (${socket.id})` });
 
     socket.data.accountPromise = getAccountBySessionToken(
         getSessionToken(socket.handshake.headers.cookie)
@@ -1002,11 +1033,11 @@ io.on('connection', (socket) => {
         try {
             await notifyFriendsOfPresence(accountId);
         } catch (error) {
-            console.error('[ACCOUNT] Nie udało się rozgłosić obecności:', error);
+            slogError('ACCOUNT', { actor: serverActor(), msg: 'failed to broadcast presence', err: error });
         }
         return socket.data.account;
     }).catch(error => {
-        console.error('[ACCOUNT] Nie udało się uwierzytelnić połączenia Socket.IO:', error);
+        slogError('ACCOUNT', { actor: serverActor(), msg: 'failed to authenticate Socket.IO connection', err: error });
         socket.emit('account-feature-error');
         return null;
     });
@@ -1042,7 +1073,7 @@ io.on('connection', (socket) => {
                 })));
             await notifyFriendsOfPresence(account.id);
         } catch (error) {
-            console.error('[ACCOUNT] Nie udało się pobrać obecności znajomych:', error);
+            slogError('ACCOUNT', { actor: serverActor(), msg: 'failed to fetch friends presence', err: error });
             socket.emit('account-feature-error');
         }
     });
@@ -1057,7 +1088,7 @@ io.on('connection', (socket) => {
         try {
             await notifyFriendsOfPresence(account.id);
         } catch (error) {
-            console.error('[ACCOUNT] Nie udało się zaktualizować aktywności:', error);
+            slogError('ACCOUNT', { actor: serverActor(), msg: 'failed to update activity', err: error });
             socket.emit('account-feature-error');
         }
     });
@@ -1163,7 +1194,7 @@ io.on('connection', (socket) => {
             });
             socket.emit('game-invite-sent', { nickname: account.nickname });
         } catch (error) {
-            console.error('[FRIENDS] Nie udało się wysłać zaproszenia do gry:', error);
+            slogError('FRIENDS', { actor: resolvePlayerLabel(socket, null), msg: 'invite failed', err: error });
             socket.emit('game-invite-error', 'server-error');
         }
     });
@@ -1262,7 +1293,7 @@ io.on('connection', (socket) => {
             kickedSocket.emit('kicked-from-lobby', { gameCode });
         }
         socket.emit('opponent-kicked', { gameCode });
-        console.log(`[LOBBY] ${socketLabel(socket)} wyrzucił P2 z ${gameCode} (blokada 30s)`);
+        slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: `kicked ${formatNick(kickedSlot && kickedSlot.nickname)} (ban 30s)` });
         broadcastStatus(gameCode);
     });
 
@@ -1346,7 +1377,7 @@ io.on('connection', (socket) => {
             io.to(game.p2.socketId).emit('opponent-joined', { opponentId: socket.id });
         }
 
-        console.log(`[LOBBY] ${socketLabel(socket)} dołączył do ${gameCode} jako ${assigned.role}${resumeGame ? ' (powrót do gry)' : ''}`);
+        slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: resumeGame ? `rejoined as ${assigned.role.toUpperCase()} (resume game)` : `joined as ${assigned.role.toUpperCase()}` });
         broadcastStatus(gameCode);
     });
 
@@ -1397,7 +1428,7 @@ io.on('connection', (socket) => {
                 socket.join('TEST');
                 socket.emit('join-success', { gameCode: 'TEST', isPlayer1: true, role: 'p1' });
                 socket.emit('test-game-joined', { gameCode: 'TEST', isHost: true, nickname: g.hostNickname || 'test1' });
-                console.log(`[TEST] Rejoin jako test1: ${socketLabel(socket)}`);
+                slog('TEST', { actor: resolvePlayerLabel(socket, null), msg: 'rejoined as test1' });
             } else {
                 if (!g.players) g.players = [];
                 if (!g.players.includes(socket.id)) {
@@ -1409,7 +1440,7 @@ io.on('connection', (socket) => {
                 socket.join('TEST');
                 socket.emit('join-success', { gameCode: 'TEST', isPlayer1: false, role: 'p2' });
                 socket.emit('test-game-joined', { gameCode: 'TEST', isHost: false, nickname: g.opponentNickname || 'test2' });
-                console.log(`[TEST] Rejoin jako test2: ${socketLabel(socket)}`);
+                slog('TEST', { actor: resolvePlayerLabel(socket, null), msg: 'rejoined as test2' });
             }
 
             if (g.host) g.player1 = g.host;
@@ -1455,11 +1486,11 @@ io.on('connection', (socket) => {
             token: assigned.token
         });
 
-        console.log(`[LOBBY] Rejoin ${socketLabel(socket)} → ${gameCode} jako ${assigned.role} (host/P1 prefer=${preferredIsP1})`);
+        slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: `rejoined as ${assigned.role.toUpperCase()}` });
         broadcastStatus(gameCode);
 
         if (game.gameState && (game.status === 'playing' || game.status === 'scoia-decision' || game.status === 'frozen')) {
-            console.log(`[LOBBY] ${gameCode} – rejoin w trakcie gry → resume`);
+            slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'rejoined (resume game)' });
             socket.emit('resume-in-game', {
                 gameCode: gameCode,
                 status: game.status
@@ -1510,7 +1541,7 @@ io.on('connection', (socket) => {
             };
             socket.join(testCode);
             socket.emit('test-game-joined', { gameCode: testCode, isHost: true, nickname: 'test1' });
-            console.log(`[TEST] ${socketLabel(socket)} jako test1`);
+            slog('TEST', { actor: resolvePlayerLabel(socket, null), msg: 'joined as test1' });
         } else if (games[testCode].players.length === 0 && games[testCode].host !== socket.id) {
             games[testCode].players.push(socket.id);
             games[testCode].isClosed = true;
@@ -1520,7 +1551,7 @@ io.on('connection', (socket) => {
             socket.join(testCode);
             socket.emit('test-game-joined', { gameCode: testCode, isHost: false, nickname: 'test2' });
             io.to(games[testCode].host).emit('opponent-joined', { opponentId: socket.id });
-            console.log(`[TEST] ${socketLabel(socket)} jako test2`);
+            slog('TEST', { actor: resolvePlayerLabel(socket, null), msg: 'joined as test2' });
             broadcastStatus(testCode);
         } else if (games[testCode].host === socket.id || (games[testCode].players || []).includes(socket.id)) {
             const isHost = games[testCode].host === socket.id;
@@ -1540,20 +1571,29 @@ io.on('connection', (socket) => {
         const game = games[gameCode];
         if (!game || gameCode === 'TEST') return;
         if (typeof nickname !== 'string') return;
-        socket.data.nickname = nickname.trim().slice(0, 24);
+        const newNick = nickname.trim().slice(0, 24);
+        const oldNick = sanitizeNick(socket.data.nickname)
+            || sanitizeNick(game.p1 && game.p1.socketId === socket.id && game.p1.nickname)
+            || sanitizeNick(game.p2 && game.p2.socketId === socket.id && game.p2.nickname)
+            || null;
+        socket.data.nickname = newNick;
 
         if (game.p1 && game.p1.socketId === socket.id) {
-            game.p1.nickname = nickname;
+            game.p1.nickname = newNick;
         } else if (game.p2 && game.p2.socketId === socket.id) {
-            game.p2.nickname = nickname;
+            game.p2.nickname = newNick;
         } else if (data.isPlayer1 && game.p1) {
-            game.p1.nickname = nickname;
+            game.p1.nickname = newNick;
         } else if (game.p2) {
-            game.p2.nickname = nickname;
+            game.p2.nickname = newNick;
         }
 
         syncLegacy(game);
-        console.log(`[LOBBY] ${socketLabel(socket)} ustawił nick w ${gameCode}`);
+        if (oldNick && oldNick !== sanitizeNick(newNick)) {
+            slog('CONN', { lobby: gameCode, actor: formatNick(oldNick), msg: `nickname changed to ${formatNick(newNick)}` });
+        } else {
+            slog('CONN', { lobby: gameCode, actor: formatNick(newNick), msg: 'nickname set' });
+        }
         broadcastStatus(gameCode);
     });
 
@@ -1613,7 +1653,7 @@ io.on('connection', (socket) => {
             else game.player2Ready = isReady;
         }
 
-        console.log(`[GAME] ${isP1 ? 'P1' : 'P2'} ready=${isReady} w ${gameCode}`);
+        slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: isReady ? 'ready' : 'unready' });
 
         if (game.selectionTimer) {
             clearInterval(game.selectionTimer);
@@ -1625,7 +1665,7 @@ io.on('connection', (socket) => {
 
         if (r1 && r2) {
             if (game.p1 || game.p2) game.status = 'frozen';
-            console.log(`[GAME] Both ready in ${gameCode}, starting.`);
+            slog('LOBBY', { lobby: gameCode, actor: serverActor(), msg: 'both ready, starting' });
             io.to(gameCode).emit('force-finish-selection');
         } else if (r1 || r2) {
             let count = 60;
@@ -1671,7 +1711,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('p1Left', () => {
-        console.log(`[LOBBY] p1Left od ${socketLabel(socket)}`);
+        slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'left (host), lobby closed' });
         for (const gameCode of Object.keys(games)) {
             if (gameCode === 'TEST') continue;
             const game = games[gameCode];
@@ -1686,7 +1726,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('p2Left', (message) => {
-        console.log(`[LOBBY] p2Left od ${socketLabel(socket)}`);
+        slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'left' });
         for (const gameCode of Object.keys(games)) {
             if (gameCode === 'TEST') continue;
             const game = games[gameCode];
@@ -1707,7 +1747,10 @@ io.on('connection', (socket) => {
             count: connectedSiteClients.size,
             sample: false
         });
-        console.log(`[CONN] Rozłączony: ${socketLabel(socket)}, powód: ${reason}`);
+        {
+            const lobbyCode = findLobbyForSocket(socket.id);
+            slog('CONN', { lobby: lobbyCode, actor: resolvePlayerLabel(socket, lobbyCode ? games[lobbyCode] : null), msg: `disconnected: ${reason} (${socket.id})` });
+        }
 
         clearSocketAccount(socket);
         for (const [invitationId, invitation] of gameInvitations) {
@@ -1733,7 +1776,7 @@ io.on('connection', (socket) => {
                 }
                 if (game.p2 && game.p2.socketId === socket.id) {
                     removeGuestFromLobby(gameCode, 'Przeciwnik opuścił lobby.');
-                    console.log(`[LOBBY] P2 rozłączył się w lobby ${gameCode} — usunięto z lobby`);
+                    slog('LOBBY', { lobby: gameCode, actor: serverActor(), msg: 'removed P2 after disconnect in lobby' });
                     continue;
                 }
             }
@@ -1746,7 +1789,7 @@ process.stdin.setEncoding('utf8');
 process.stdin.on('data', (data) => {
     const input = data.trim().toLowerCase();
     if (input === 'rt') {
-        console.log('[SYSTEM] Restart TEST');
+        slog('SYS', { actor: serverActor(), msg: 'TEST lobby reset' });
         if (games['TEST']) {
             io.to('TEST').emit('opponent-left', 'Lobby zostało zrestartowane przez system.');
             delete games['TEST'];
@@ -1759,7 +1802,7 @@ const port = Number(process.env.PORT) || 3000;
 function notifyAlertBot(message) {
     if (!alertBotProcess || !alertBotProcess.connected) return;
     alertBotProcess.send(message, error => {
-        if (error) console.error('[ALERT BOT] Nie udało się przekazać stanu połączeń.', error);
+        if (error) slogError('ALERT', { actor: serverActor(), msg: 'failed to forward connection state', err: error });
     });
 }
 
@@ -1785,12 +1828,12 @@ function startAlertBot() {
         });
     });
     alertBotProcess.on('error', error => {
-        console.error('[ALERT BOT] Nie udało się uruchomić procesu bota.', error);
+        slogError('ALERT', { actor: serverActor(), msg: 'failed to start bot process', err: error });
     });
     alertBotProcess.on('exit', code => {
         alertBotProcess = null;
         if (code !== 0) {
-            console.error(`[ALERT BOT] Proces bota zakończył się kodem ${code}.`);
+            slogError('ALERT', { actor: serverActor(), msg: `bot process exited with code ${code}` });
         }
     });
 }
@@ -1802,16 +1845,16 @@ process.once('exit', () => {
 async function startServer() {
     if (process.env.DATABASE_URL) {
         await initializeAccountsDatabase();
-        console.log('[ACCOUNT] Baza danych gotowa.');
+        slog('ACCOUNT', { actor: serverActor(), msg: 'database ready' });
     }
 
     server.listen(port, '0.0.0.0', () => {
-        console.log(`Serwer działa na porcie ${port}`);
+        slog('SYS', { actor: serverActor(), msg: `listening on :${port}` });
         startAlertBot();
     });
 }
 
 startServer().catch(error => {
-    console.error('[SYSTEM] Nie udało się uruchomić serwera.', error);
+    slogError('SYS', { actor: serverActor(), msg: 'failed to start server', err: error });
     process.exitCode = 1;
 });

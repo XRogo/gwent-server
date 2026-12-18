@@ -1,4 +1,16 @@
 const fs = require('fs');
+const {
+    sanitizeNick,
+    formatNick,
+    serverActor,
+    resolvePlayerLabel,
+    resolveSideLabel,
+    cardsList,
+    slog,
+    slogDebug,
+    slogError,
+    slogWarn
+} = require('./server_log');
 
 // Wczytywanie kart używanych przez backend do zliczania punktów
 let cards = [];
@@ -20,9 +32,9 @@ try {
         card.nazwa = name;
         card.opis = description;
     });
-    console.log(`[CLASSIC SERVER] Loaded ${cards.length} cards from cards.js`);
+    slog('G CLS', { actor: serverActor(), msg: `loaded ${cards.length} cards` });
 } catch (e) {
-    console.error('[CLASSIC SERVER] Failed to load cards.js', e);
+    slogError('G CLS', { actor: serverActor(), msg: 'failed to load cards.js', err: e });
 }
 
 // Wczytywanie umiejętności królów (liderów)
@@ -38,9 +50,9 @@ try {
     const api = getLeaderCode(cards, calculateEffectivePower);
     isLeaderUsable = api.isLeaderUsable;
     executeLeaderEffect = api.executeLeaderEffect;
-    console.log(`[CLASSIC SERVER] Loaded krol_code.js successfully`);
+    slog('G CLS', { actor: serverActor(), msg: 'loaded leader code' });
 } catch (e) {
-    console.error('[CLASSIC SERVER] Failed to load krol_code.js', e);
+    slogError('G CLS', { actor: serverActor(), msg: 'failed to load krol_code.js', err: e });
 }
 
 function sortHandForPlayer(hand) {
@@ -178,7 +190,7 @@ function checkAndApplyBerserkTransformations(board) {
                             from: String(c.numer),
                             to: String(c.summon)
                         });
-                        console.log(`[GAME CLASSIC] Berserk transformed in-place: ${c.numer} -> ${c.summon} at ${rowKey}[${i}]`);
+                        slog('G CLS', { actor: serverActor(), msg: `berserk ${c.numer} -> ${c.summon} on ${rowKey}` });
                     }
                 }
             }
@@ -378,7 +390,7 @@ function executeMedicResurrection(game, gameCode, socket, io, isPlayer1, cardNum
                 });
                 if (rowSum < 10) {
                     proceedScorch = false;
-                    console.log(`[GAME CLASSIC] iporz (medic): opp row sum ${rowSum} < 10`);
+                    slogDebug('G CLS', { actor: serverActor(), msg: `iporz: opp row sum ${rowSum} < 10` });
                 }
             }
 
@@ -409,7 +421,7 @@ function executeMedicResurrection(game, gameCode, socket, io, isPlayer1, cardNum
                 if (isEmhyr2005Active && !revivedCardObj.bohater) {
                     const randIdx = Math.floor(Math.random() * reviveable.length);
                     const randomCardNumer = reviveable[randIdx];
-                    console.log(`[GAME CLASSIC] Emhyr 2005 chain: automatically revived random card ${randomCardNumer}`);
+                    slog('G CLS', { actor: serverActor(), msg: `Emhyr chain revived ${randomCardNumer}` });
 
                     io.to(gameCode).emit('board-updated', {
                         board: state.board,
@@ -533,7 +545,7 @@ function executeMedicResurrection(game, gameCode, socket, io, isPlayer1, cardNum
             });
         }
     } else {
-        console.warn(`[GAME CLASSIC] [${gameCode}] Medic card ${cardNumer} not found in graveyard; clearing medicPending.`);
+        slogWarn('G CLS', { lobby: gameCode, actor: serverActor(), msg: `medic ${cardNumer} not in graveyard, cleared pending` });
         state.medicPending = false;
         const oppSide = isPlayer1 ? 'p2' : 'p1';
         if (!state[oppSide + 'Passed']) {
@@ -576,7 +588,7 @@ function autofillDeckToMinUnits(deckNumbers, factionId, playerName, gameCode) {
     }
 
     const needed = 22 - unitCount;
-    console.log(`[GAME CLASSIC] ${playerName} in ${gameCode} has only ${unitCount}/22 unit cards. Auto-filling ${needed} unit cards...`);
+    slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `autofilling ${formatNick(playerName)} +${needed} units (${unitCount}/22)` });
 
     // Zlicz ile kopii każdego numeru gracz już ma w wybranej talii
     const chosenCounts = {};
@@ -610,7 +622,7 @@ function autofillDeckToMinUnits(deckNumbers, factionId, playerName, gameCode) {
     const addedCards = availablePool.slice(0, needed);
     currentDeck.push(...addedCards);
 
-    console.log(`[GAME CLASSIC] Auto-filled ${addedCards.length} cards for ${playerName} in ${gameCode}. Total unit cards: ${unitCount + addedCards.length}`);
+    slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `autofilled ${formatNick(playerName)} +${addedCards.length} units: ${cardsList(addedCards)} (${unitCount}/22 -> ${unitCount + addedCards.length}/22)` });
     return currentDeck;
 }
 
@@ -628,29 +640,25 @@ function registerClassicGwentEvents(socket, io, games) {
                 game.player2Faction = factionId;
                 game.player2Leader = leader;
             }
-            console.log(`[GAME CLASSIC] Full deck (${deck.length} cards), faction (${factionId}), and leader (${leader}) saved for ${isPlayer1 ? game.player1Nickname : game.player2Nickname} in ${gameCode}`);
+            slog('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: `saved deck (${deck.length} cards, faction ${factionId}, leader ${leader})` });
         }
     });
 
     socket.on('force-start-game', (data) => {
         const { gameCode } = data;
-        console.log(`[GAME CLASSIC] Forcing game start for ${gameCode}`);
+        slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: 'forcing game start' });
         if (games[gameCode]) {
             const game = games[gameCode];
 
             // Guard: jeśli gra już została zainicjalizowana, nie rób tego ponownie
             if (game.gameState && (game.status === 'playing' || game.status === 'scoia-decision')) {
-                console.log(`[GAME CLASSIC] Game ${gameCode} already initialized (status: ${game.status}), skipping.`);
+                slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `already initialized (status: ${game.status}), skipping` });
                 return;
             }
 
             // Nie startuj, dopóki obie talie nie są na serwerze
             if (!game.player1FullDeck || !game.player2FullDeck) {
-                console.log(
-                    `[GAME CLASSIC] Waiting for both decks in ${gameCode}. ` +
-                    `P1=${!!game.player1FullDeck} (${game.player1FullDeck?.length || 0}) ` +
-                    `P2=${!!game.player2FullDeck} (${game.player2FullDeck?.length || 0})`
-                );
+                slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `waiting for both decks P1=${!!game.player1FullDeck} (${game.player1FullDeck?.length || 0}) P2=${!!game.player2FullDeck} (${game.player2FullDeck?.length || 0})` });
 
                 return; // NIE ustawiaj status=playing, NIE emituj start-game-now
             }
@@ -716,6 +724,14 @@ function registerClassicGwentEvents(socket, io, games) {
                 game.gameState.currentTurn = Math.random() < 0.5 ? game.player1 : game.player2;
             }
 
+            if (game.status === 'scoia-decision') {
+                const side = game.gameState.scoiaDeciderSide === 'p1';
+                slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `game started (Scoia'tael decision: ${resolveSideLabel(game, side)})` });
+            } else {
+                const firstIsP1 = game.gameState.currentTurn === game.player1;
+                slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `game started (random start: ${resolveSideLabel(game, firstIsP1)} first)` });
+            }
+
             // 3. Zainicjuj talie (pełne) - losowanie nastąpi później na żądanie klienta
             if (game.player1FullDeck && game.player2FullDeck) {
                 game.gameState.p1Hand = [];
@@ -723,7 +739,7 @@ function registerClassicGwentEvents(socket, io, games) {
                 game.gameState.p2Hand = [];
                 game.gameState.p2Deck = [...game.player2FullDeck];
                 initializeGameLeaders(game);
-                console.log(`[GAME CLASSIC] State initialized with full decks and leaders for ${gameCode}. Waiting for draw request.`);
+                slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: 'state initialized, waiting for draw request' });
             }
 
             io.to(gameCode).emit('start-game-now');
@@ -762,7 +778,11 @@ function registerClassicGwentEvents(socket, io, games) {
             }
 
             const handToReturn = isPlayer1 ? state.p1Hand : state.p2Hand;
-            console.log(`[GAME CLASSIC] Initial cards drawn and sorted for ${isPlayer1 ? 'P1' : 'P2'} in ${gameCode}: ${handToReturn.length} cards.`);
+            {
+                const leader = isPlayer1 ? (state.p1Leader || game.player1Leader) : (state.p2Leader || game.player2Leader);
+                const deckLeft = isPlayer1 ? state.p1Deck : state.p2Deck;
+                slog('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: `deck: leader ${leader} | hand ${cardsList(handToReturn)} | deck ${cardsList(deckLeft)}` });
+            }
             socket.emit('initial-cards-dealt', { hand: handToReturn });
 
             // Notify opponent about updated deck count
@@ -789,6 +809,8 @@ function registerClassicGwentEvents(socket, io, games) {
             } else {
                 game.gameState.currentTurn = (socket.id === game.player1) ? game.player2 : game.player1;
             }
+            const firstIsP1 = game.gameState.currentTurn === game.player1;
+            slog('G CLS', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: `Scoia'tael decision: ${resolveSideLabel(game, firstIsP1)} starts` });
 
             io.to(gameCode).emit('start-phase-resolved');
         }
@@ -811,7 +833,7 @@ function registerClassicGwentEvents(socket, io, games) {
                 if (gameState.graveyard) state.p2Graveyard = gameState.graveyard;
                 if (gameState.faction) state.p2Faction = gameState.faction;
             }
-            console.log(`[GAME CLASSIC] State saved for ${isPlayer1 ? 'P1' : 'P2'} in ${gameCode}`);
+            slogDebug('G CLS', { lobby: gameCode, actor: resolveSideLabel(games[gameCode], isPlayer1), msg: 'state saved' });
             const targetId = isPlayer1 ? games[gameCode].player2 : games[gameCode].player1;
             if (targetId) {
                 io.to(targetId).emit('opponent-game-update', {
@@ -830,7 +852,7 @@ function registerClassicGwentEvents(socket, io, games) {
         if (game && game.gameState) {
             const state = game.gameState;
             if (state.currentTurn !== socket.id) {
-                console.log(`[GAME CLASSIC] Blocked leader play: Not ${socket.id}'s turn.`);
+                slog('G CLS', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'blocked: leader (not your turn)' });
                 return;
             }
             const side = isPlayer1 ? 'p1' : 'p2';
@@ -838,13 +860,23 @@ function registerClassicGwentEvents(socket, io, games) {
 
             // Validate using krol_code.js
             if (!isLeaderUsable(leaderNum, state, isPlayer1)) {
-                console.log(`[GAME CLASSIC] Blocked leader play: Leader ${leaderNum} is not usable.`);
+                slog('G CLS', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: `blocked: leader ${leaderNum} (not usable)` });
                 return;
             }
 
             // Execute using krol_code.js
             const result = executeLeaderEffect(leaderNum, state, isPlayer1, io, gameCode);
-            console.log(`[GAME CLASSIC] Player ${isPlayer1 ? 'P1' : 'P2'} used leader ${leaderNum}. Result:`, result);
+            {
+                let extra = '';
+                if (result && result.action && result.action !== 'none') {
+                    if (result.action === 'peek') extra = ' (peeked cards)';
+                    else if (result.destroyed) extra = ` (destroyed ${cardsList(result.destroyed)})`;
+                    else if (result.drew || result.draw) extra = ` (drew ${result.drew || result.draw})`;
+                    else if (result.clearedWeather) extra = ' (cleared weather)';
+                    else extra = ` (${result.action})`;
+                }
+                slog('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: `used leader ${leaderNum}${extra}` });
+            }
 
             if (result.action === 'select_prompt') {
                 socket.emit('leader-select-prompt', { type: result.type, cards: result.cards });
@@ -864,7 +896,7 @@ function registerClassicGwentEvents(socket, io, games) {
             // Change turn unless opponent passed
             const oppSide = isPlayer1 ? 'p2' : 'p1';
             if (state[oppSide + 'Passed']) {
-                console.log(`[GAME CLASSIC] [${gameCode}] Opponent has passed, turn stays with current player.`);
+                slogDebug('G CLS', { lobby: gameCode, actor: serverActor(), msg: 'opponent passed, turn stays' });
             } else {
                 const nextPlayer = isPlayer1 ? game.player2 : game.player1;
                 state.currentTurn = nextPlayer;
@@ -978,7 +1010,7 @@ function registerClassicGwentEvents(socket, io, games) {
             }
 
             if (state[opp + 'Passed']) {
-                console.log(`[GAME CLASSIC] [${gameCode}] Opponent passed, turn stays.`);
+                slogDebug('G CLS', { lobby: gameCode, actor: serverActor(), msg: 'opponent passed, turn stays' });
             } else {
                 const nextPlayer = isPlayer1 ? game.player2 : game.player1;
                 state.currentTurn = nextPlayer;
@@ -1051,7 +1083,7 @@ function registerClassicGwentEvents(socket, io, games) {
                 // obaj aktywni, nie wiadomo kto – daj turę temu kto wraca (lepiej niż deadlock)
                 state.currentTurn = isPlayer1 ? p1 : p2;
             }
-            console.log(`[GAME CLASSIC] [${gameCode}] Naprawiono stale turn → ${state.currentTurn}`);
+            slogDebug('G CLS', { lobby: gameCode, actor: serverActor(), msg: `fixed stale turn -> ${state.currentTurn}` });
         } else if (state.currentTurn === (isPlayer1 ? p1 : p2)) {
             // już OK – to nasza tura
         }
@@ -1119,7 +1151,7 @@ function registerClassicGwentEvents(socket, io, games) {
             socket.emit('medic-revive-prompt', { graveyard: pendingReviveable });
         }
 
-        console.log(`[GAME CLASSIC] [${gameCode}] ID Sync: ${isPlayer1 ? 'P1' : 'P2'} reconn as ${socket.id}. Turn: ${state.currentTurn}`);
+        slog('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: 'reconnected' });
     });
 
     socket.on('mulligan-swap', (data) => {
@@ -1149,7 +1181,7 @@ function registerClassicGwentEvents(socket, io, games) {
 
                     game[playerSwapsKey]++;
                     const playerNick = isPlayer1 ? game.player1Nickname : game.player2Nickname;
-                    console.log(`[GAME CLASSIC] ${playerNick} swapped ${oldCard} for ${newCard} in ${gameCode}. Swaps: ${game[playerSwapsKey]}/2`);
+                    slog('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: `swapped ${oldCard} -> ${newCard} (${game[playerSwapsKey]}/2)` });
 
                     socket.emit('mulligan-swap-success', {
                         newCard,
@@ -1183,8 +1215,9 @@ function registerClassicGwentEvents(socket, io, games) {
             const rejectsKey = isPlayer1 ? 'p1MulliganRejects' : 'p2MulliganRejects';
             const deckKey = isPlayer1 ? 'p1Deck' : 'p2Deck';
 
+            slog('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: 'ended mulligan' });
+
             if (state[rejectsKey].length > 0) {
-                console.log(`[GAME CLASSIC] Returning ${state[rejectsKey].length} rejects to ${isPlayer1 ? 'P1' : 'P2'} deck and shuffling.`);
                 state[deckKey] = [...state[deckKey], ...state[rejectsKey]];
                 state[rejectsKey] = [];
                 for (let i = state[deckKey].length - 1; i > 0; i--) {
@@ -1263,11 +1296,11 @@ function registerClassicGwentEvents(socket, io, games) {
             let landingSlot = null; // { row, index } dla jednostki z pożogą
 
             if (state.currentTurn !== socket.id) {
-                console.log(`[GAME CLASSIC] Blocked play: Not ${socket.id}'s turn.`);
+                slog('G CLS', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: `blocked: play ${data && data.cardNumer} (not your turn)` });
                 return;
             }
             if (state.medicPending) {
-                console.log(`[GAME CLASSIC] Blocked play: Medic resurrection pending.`);
+                slog('G CLS', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'blocked: play (medic pending)' });
                 return;
             }
 
@@ -1351,7 +1384,7 @@ function registerClassicGwentEvents(socket, io, games) {
                     if (isPlayer1) state.p1Graveyard.push(cardNumer);
                     else state.p2Graveyard.push(cardNumer);
                     hand.splice(cardIdx, 1);
-                    console.log(`[GAME CLASSIC] Porzoga (${cardNumer}) played and sent directly to graveyard.`);
+                    // logged in unified play line below
                 } else if (isSpecial) {
                     targetRow = `${targetSide}S${finalPos}`;
 
@@ -1372,7 +1405,7 @@ function registerClassicGwentEvents(socket, io, games) {
                                     row: tRow,
                                     index: idx
                                 };
-                                console.log(`[GAME CLASSIC] Decoy swapped ${tNum} from ${tRow} for 001. ${tNum} back to hand.`);
+                                // decoy details logged in unified play line
                             }
                         }
                     } else {
@@ -1385,7 +1418,7 @@ function registerClassicGwentEvents(socket, io, games) {
                     if (state.board[targetRow]) {
                         state.board[targetRow].push(cardNumer);
                     } else {
-                        console.error(`[GAME CLASSIC] Target row ${targetRow} does not exist in board state!`);
+                        slogError('G CLS', { lobby: gameCode, actor: serverActor(), msg: `target row ${targetRow} missing on board` });
                         targetRow = `${targetSide}R1`;
                         state.board[targetRow].push(cardNumer);
                     }
@@ -1458,7 +1491,7 @@ function registerClassicGwentEvents(socket, io, games) {
                             if (isEmhyr2005Active && !cardObj.bohater) {
                                 const randIdx = Math.floor(Math.random() * reviveable.length);
                                 const randomCardNumer = reviveable[randIdx];
-                                console.log(`[GAME CLASSIC] Emhyr 2005 active on play-card: automatically revived random card ${randomCardNumer}`);
+                                slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `Emhyr chain revived ${randomCardNumer}` });
                                 state.medicPending = true;
                                 setTimeout(() => {
                                     executeMedicResurrection(game, gameCode, socket, io, isPlayer1, randomCardNumer, null);
@@ -1466,7 +1499,7 @@ function registerClassicGwentEvents(socket, io, games) {
                             } else {
                                 state.medicPending = true;
                                 socket.emit('medic-revive-prompt', { graveyard: reviveable });
-                                console.log(`[GAME CLASSIC] Medic played, waiting for ${socket.id} to pick from ${reviveable.length} cards.`);
+                                slog('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: `played ${cardNumer} on ${targetRow} (medic, pending ${reviveable.length})` });
                             }
                         }
                     }
@@ -1533,7 +1566,7 @@ function registerClassicGwentEvents(socket, io, games) {
                         });
                         if (rowSum < 10) {
                             proceedScorch = false;
-                            console.log(`[GAME CLASSIC] iporz: opp row sum ${rowSum} < 10, no scorch.`);
+                            slogDebug('G CLS', { lobby: gameCode, actor: serverActor(), msg: `iporz: opp row sum ${rowSum} < 10, no scorch` });
                         }
                     }
 
@@ -1545,7 +1578,7 @@ function registerClassicGwentEvents(socket, io, games) {
                             else state.p2Graveyard.push(t.num);
                             scorchDestroyed.push(t.num);
                         });
-                        console.log(`[GAME CLASSIC] Scorch destroyed ${targets.length} cards with effective power ${maxVal}`);
+                        // included in unified play line
                     }
                 }
 
@@ -1557,7 +1590,7 @@ function registerClassicGwentEvents(socket, io, games) {
                         spyDrawn.push(deck.splice(randIdx, 1)[0]);
                     }
                     hand.push(...spyDrawn);
-                    console.log(`[GAME CLASSIC] Spy played! ${isPlayer1 ? 'P1' : 'P2'} draws ${spyDrawn.length} cards.`);
+                    // included in unified play line
                 }
 
                 // Sprawdź czy przeciwnik spasował. Jeśli tak, tura wraca do zagrywającego
@@ -1566,7 +1599,7 @@ function registerClassicGwentEvents(socket, io, games) {
                 if (!state.medicPending) {
                     if (state[oppSide + 'Passed']) {
                         // Tura zostaje u obecnego gracza
-                        console.log(`[GAME CLASSIC] [${gameCode}] ${oppSide} has passed, so turn stays with ${isPlayer1 ? 'P1' : 'P2'}`);
+                        slogDebug('G CLS', { lobby: gameCode, actor: serverActor(), msg: `${oppSide} passed, turn stays` });
                     } else {
                         // Normalna zmiana tury
                         const nextPlayer = isPlayer1 ? game.player2 : game.player1;
@@ -1574,7 +1607,29 @@ function registerClassicGwentEvents(socket, io, games) {
                     }
                 }
 
-                console.log(`[GAME CLASSIC] [${gameCode}] ${isPlayer1 ? 'P1' : 'P2'} played ${cardNumer} at ${targetRow}. Next turn: ${state.currentTurn}`);
+                {
+                    const bits = [];
+                    if (targetRow && targetRow !== 'graveyard_direct') bits.push(`on ${targetRow}`);
+                    if (isSpy && spyDrawn.length) bits.push(`spy, drew ${cardsList(spyDrawn)}`);
+                    if (musteredDetails && musteredDetails.length) {
+                        const nums = musteredDetails.map(m => m.numer);
+                        bits.push(`muster ${cardsList(nums)}`);
+                    }
+                    if (scorchDestroyed && scorchDestroyed.length) bits.push(`scorch, destroyed ${cardsList(scorchDestroyed)}`);
+                    if (state.decoyDetails && state.decoyDetails.replacedNumer) bits.push(`decoy: ${state.decoyDetails.replacedNumer} -> hand`);
+                    if (cardObj && cardObj.moc === 'porz' && typeof cardObj.punkty !== 'number') bits.push('scorch');
+                    const suffix = bits.length ? ` (${bits.join(', ')})` : '';
+                    const where = (targetRow && targetRow !== 'graveyard_direct') ? '' : '';
+                    // prefer "played X on row" when row known
+                    let msg;
+                    if (targetRow && targetRow !== 'graveyard_direct') {
+                        const rest = bits.filter(b => !b.startsWith('on '));
+                        msg = `played ${cardNumer} on ${targetRow}` + (rest.length ? ` (${rest.join(', ')})` : '');
+                    } else {
+                        msg = `played ${cardNumer}` + suffix;
+                    }
+                    slog('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg });
+                }
 
                 // po pożodze (splice przesuwa indeksy) – rzędy zostają posortowane, więc
                 // wystarczy ponownie przeliczyć indeksy kart wezwanych
@@ -1656,7 +1711,7 @@ function registerClassicGwentEvents(socket, io, games) {
                 }
             } else {
                 const playerSide = isPlayer1 ? 'P1' : 'P2';
-                console.warn(`[GAME CLASSIC] Card ${cardNumer} not found in hand for ${playerSide}. Hand has: ${JSON.stringify(hand)}`);
+                slogWarn('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: `blocked: play ${cardNumer} (card not in hand)` });
                 socket.emit('play-error', { error: 'Card not in hand' });
             }
         }
@@ -1682,7 +1737,7 @@ function registerClassicGwentEvents(socket, io, games) {
             if (state.currentTurn !== socket.id) return;
 
             state.medicPending = false;
-            console.log(`[GAME CLASSIC] Medic cancelled by ${socket.id}. Switching turn.`);
+            slog('G CLS', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'medic cancelled' });
 
             // Zmień turę jeśli przeciwnik nie spasował
             const oppSide = isPlayer1 ? 'p2' : 'p1';
@@ -1721,7 +1776,7 @@ function registerClassicGwentEvents(socket, io, games) {
             const mySide = isPlayer1 ? 'p1' : 'p2';
             if (state[mySide + 'Passed']) return; // Debounce server-side
             if (state.medicPending) {
-                console.log(`[GAME CLASSIC] Blocked pass: Medic resurrection pending.`);
+                slog('G CLS', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'blocked: pass (medic pending)' });
                 return;
             }
 
@@ -1730,7 +1785,7 @@ function registerClassicGwentEvents(socket, io, games) {
             if (state.p1Passed && state.p2Passed) {
                 evaluateRound(gameCode, game, state, io);
             } else {
-                console.log(`[GAME CLASSIC] [${gameCode}] ${mySide} PASSED.`);
+                slog('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: 'passed' });
                 io.to(gameCode).emit('player-passed', { isPlayer1 });
 
                 state.currentTurn = isPlayer1 ? game.player2 : game.player1;
@@ -1849,12 +1904,12 @@ function registerClassicGwentEvents(socket, io, games) {
                 roundResult = 'p1';
                 state.p2Lives -= 1;
                 nilfgaardDrawWin.p1 = true;
-                console.log(`[GAME CLASSIC] [${gameCode}] Nilfgaard ability: P1 wins the draw.`);
+                slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `Nilfgaard draw-win for ${resolveSideLabel(game, true)}` });
             } else if (p2Nilf && !p1Nilf) {
                 roundResult = 'p2';
                 state.p1Lives -= 1;
                 nilfgaardDrawWin.p2 = true;
-                console.log(`[GAME CLASSIC] [${gameCode}] Nilfgaard ability: P2 wins the draw.`);
+                slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `Nilfgaard draw-win for ${resolveSideLabel(game, false)}` });
             } else {
                 state.p1Lives -= 1;
                 state.p2Lives -= 1;
@@ -1885,7 +1940,7 @@ function registerClassicGwentEvents(socket, io, games) {
             });
             if (p1Eligible.length > 0) {
                 p1MonsterKept = p1Eligible[Math.floor(Math.random() * p1Eligible.length)];
-                console.log(`[GAME CLASSIC] [${gameCode}] Monsters ability: P1 keeps card ${p1MonsterKept.numer} in ${p1MonsterKept.row}`);
+                slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `Monsters kept ${p1MonsterKept.numer} for ${resolveSideLabel(game, true)}` });
             }
         }
 
@@ -1901,12 +1956,19 @@ function registerClassicGwentEvents(socket, io, games) {
             });
             if (p2Eligible.length > 0) {
                 p2MonsterKept = p2Eligible[Math.floor(Math.random() * p2Eligible.length)];
-                console.log(`[GAME CLASSIC] [${gameCode}] Monsters ability: P2 keeps card ${p2MonsterKept.numer} in ${p2MonsterKept.row}`);
+                slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `Monsters kept ${p2MonsterKept.numer} for ${resolveSideLabel(game, false)}` });
             }
         }
         const monstersKept = { p1: p1MonsterKept, p2: p2MonsterKept };
 
-        console.log(`[GAME CLASSIC] [${gameCode}] Round ended. P1: ${p1Score}, P2: ${p2Score}. Result: ${roundResult}`);
+        {
+            if (!game.roundScoresHistory) game.roundScoresHistory = [];
+            game.roundScoresHistory.push({ p1: p1Score, p2: p2Score, result: roundResult });
+            const winnerLabel = roundResult === 'p1' ? resolveSideLabel(game, true)
+                : roundResult === 'p2' ? resolveSideLabel(game, false) : 'draw';
+            const rn = state.roundNumber || game.roundScoresHistory.length;
+            slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `round ${rn} ended: ${resolveSideLabel(game, true)} ${p1Score} : ${p2Score} ${resolveSideLabel(game, false)}, winner ${winnerLabel}` });
+        }
         io.to(gameCode).emit('round-ended', {
             p1Score, p2Score, roundResult, p1Lives: state.p1Lives, p2Lives: state.p2Lives,
             p1Hand: state.p1Hand, p2Hand: state.p2Hand,
@@ -1934,6 +1996,15 @@ function registerClassicGwentEvents(socket, io, games) {
                 }
                 game.gameEnded = true;
                 game.status = 'ended';
+                {
+                    const hist = game.roundScoresHistory || [];
+                    const r = (i) => hist[i] || { p1: 0, p2: 0 };
+                    const winnerLabel = gameResult === 'p1' ? resolveSideLabel(game, true)
+                        : gameResult === 'p2' ? resolveSideLabel(game, false) : 'draw';
+                    const p1n = resolveSideLabel(game, true);
+                    const p2n = resolveSideLabel(game, false);
+                    slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `game over, winner ${winnerLabel} | ${p1n} r1: ${r(0).p1}, r2: ${r(1).p1}, r3: ${r(2).p1} | ${p2n} r1: ${r(0).p2}, r2: ${r(1).p2}, r3: ${r(2).p2}` });
+                }
                 io.to(gameCode).emit('game-over', { gameResult });
             } else {
                 // Before clearing, scan for wezwarniezza effects (Cow/Kambi)
@@ -2039,7 +2110,7 @@ function registerClassicGwentEvents(socket, io, games) {
                             const targetRow = (pos === 2 ? 'p1R2' : (pos === 3 ? 'p1R3' : 'p1R1'));
                             state.board[targetRow].push(cardNum);
                             skelligeResurrect.p1.push({ numer: cardNum, row: targetRow });
-                            console.log(`[GAME CLASSIC] [${gameCode}] Skellige ability: P1 resurrected ${cardNum} to ${targetRow}`);
+                            slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `Skellige revived ${cardNum} for ${resolveSideLabel(game, true)}` });
                         }
                         skelligeResurrect.p1.forEach(item => {
                             const idx = state.p1Graveyard.indexOf(item.numer);
@@ -2062,7 +2133,7 @@ function registerClassicGwentEvents(socket, io, games) {
                             const targetRow = (pos === 2 ? 'p2R2' : (pos === 3 ? 'p2R3' : 'p2R1'));
                             state.board[targetRow].push(cardNum);
                             skelligeResurrect.p2.push({ numer: cardNum, row: targetRow });
-                            console.log(`[GAME CLASSIC] [${gameCode}] Skellige ability: P2 resurrected ${cardNum} to ${targetRow}`);
+                            slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `Skellige revived ${cardNum} for ${resolveSideLabel(game, false)}` });
                         }
                         skelligeResurrect.p2.forEach(item => {
                             const idx = state.p2Graveyard.indexOf(item.numer);
@@ -2096,14 +2167,14 @@ function registerClassicGwentEvents(socket, io, games) {
                         const card = state.p1Deck.splice(Math.floor(Math.random() * state.p1Deck.length), 1)[0];
                         state.p1Hand.push(card);
                         p1NrDraw = true;
-                        console.log(`[GAME CLASSIC] Northern Realms ability: P1 draws a card.`);
+                        slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `Northern Realms: ${resolveSideLabel(game, true)} drew ${card}` });
                     }
                 } else if (roundResult === 'p2' && state.p2Faction === '1') {
                     if (state.p2Deck.length > 0) {
                         const card = state.p2Deck.splice(Math.floor(Math.random() * state.p2Deck.length), 1)[0];
                         state.p2Hand.push(card);
                         p2NrDraw = true;
-                        console.log(`[GAME CLASSIC] Northern Realms ability: P2 draws a card.`);
+                        slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: `Northern Realms: ${resolveSideLabel(game, false)} drew ${card}` });
                     }
                 }
 
@@ -2136,6 +2207,7 @@ function registerClassicGwentEvents(socket, io, games) {
         // Oznacz gracza jako chcącego rewanżu
         if (isPlayer1) game.p1WantsRematch = true;
         else game.p2WantsRematch = true;
+        slog('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: 'requested rematch' });
 
         // Powiadom przeciwnika, że ktoś chce rewanżu
         const oppId = isPlayer1 ? game.player2 : game.player1;
@@ -2177,6 +2249,7 @@ function registerClassicGwentEvents(socket, io, games) {
 
             // Losowanie kto zaczyna
             game.gameStarted = true;
+            game.roundScoresHistory = [];
             game.gameEnded = false;
             const p1Scoia = game.player1Faction === "3";
             const p2Scoia = game.player2Faction === "3";
@@ -2194,7 +2267,7 @@ function registerClassicGwentEvents(socket, io, games) {
                 game.gameState.currentTurn = Math.random() < 0.5 ? game.player1 : game.player2;
             }
 
-            console.log(`[GAME CLASSIC] Rematch started for ${gameCode}`);
+            slog('G CLS', { lobby: gameCode, actor: serverActor(), msg: 'rematch started' });
             io.to(gameCode).emit('rematch-starting');
         }
     });
@@ -2213,7 +2286,7 @@ function registerClassicGwentEvents(socket, io, games) {
 
                 const cardExists = cards.find(c => String(c.numer) === String(cardNum));
                 if (!cardExists) {
-                    console.log(`[CLASSIC ADMIN] Error: Card ${cardNum} not found in cards.js`);
+                    slog('ADMIN', { actor: serverActor(), msg: `addcard error: ${cardNum} not found` });
                     return;
                 }
 
@@ -2248,10 +2321,10 @@ function registerClassicGwentEvents(socket, io, games) {
                         }
                     }
                 });
-                console.log(`[CLASSIC ADMIN] Added ${count}x card ${cardNum} to ${playerStr} in ${gamesAffected} game(s).`);
+                slog('ADMIN', { actor: serverActor(), msg: `addcard ${cardNum} x${count} -> ${playerStr} (${gamesAffected} game)` });
             }
         });
-        console.log("[CLASSIC ADMIN] Console command 'addcard {numer} ilosc P1/P2' is ready.");
+        slog('ADMIN', { actor: serverActor(), msg: "addcard command ready ('addcard {numer} count P1/P2')" });
     }
 }
 
