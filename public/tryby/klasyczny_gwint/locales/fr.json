@@ -79,6 +79,7 @@
     "connection": {
       "connecting": "Connexion...",
       "connectingWithTime": "Connexion... {time}",
+      "waitingOpponent": "En attente de l'adversaire...",
       "connected": "Connecté",
       "disconnected": "Déconnecté"
     },

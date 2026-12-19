@@ -1166,8 +1166,7 @@
             }
             clearInterval(countdownTimer);
             countdownTimer = null;
-            if (state.isPlayer1) startGame();
-            else goToGame();
+            if (display) display.textContent = t('toast.start', { seconds: 0 });
         }, 1000);
     }
 
@@ -1476,6 +1475,16 @@
             showToast(t('toast.opponentKicked'));
         });
         socket.on('opponent-status', updateLobbyStatus);
+        socket.on('lobby-both-ready', () => {
+            state.myReady = true;
+            state.opponentReady = true;
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            updateCountdown();
+        });
+        socket.on('lobby-start-game', goToGame);
         const handleOpponentLeft = message => {
             state.opponentId = null;
             state.opponentName = null;

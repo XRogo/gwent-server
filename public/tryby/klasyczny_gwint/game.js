@@ -62,6 +62,13 @@ if (socket && gameCode) {
     socket.on('join-success', (data) => {
         if (typeof data.isPlayer1 === 'boolean') {
             console.log('[REJOIN] Serwer ustawił rolę:', data.isPlayer1 ? 'P1' : 'P2');
+            // Keep client role in sync — wrong isP1 caused deck saves to the wrong slot
+            // and ConnectionUI treating own connection as the opponent's.
+            isP1 = data.isPlayer1;
+            try {
+                localStorage.setItem(`gwent_host_${gameCode}`, data.isPlayer1 ? 'true' : 'false');
+            } catch (e) {}
+            if (window.ConnectionUI) window.ConnectionUI.isPlayer1 = data.isPlayer1;
         }
         // Odśwież token (ten sam albo nowy) – tylko u nas
         if (data.token) saveGameToken(gameCode, data.token);
@@ -255,7 +262,7 @@ if (socket && gameCode) {
 
     let gameSwitched = false;
     function switchToGame() {
-        if (gameSwitched && gameScreen && gameScreen.style.display === 'block') return;
+        if (gameSwitched && gameScreen && gameScreen.style.display === 'block' && window._gameBoardInitialized) return;
         gameSwitched = true;
         playSound('joinSound');
         cardSelectionScreen.style.display = 'none';

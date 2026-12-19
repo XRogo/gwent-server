@@ -1006,6 +1006,12 @@ export function initGameBoard(socket, gameCode, isPlayer1, nick) {
     // Guard: zapobiegaj wielokrotnemu rejestrowaniu listenerów
     if (window._gameBoardInitialized) {
         console.warn('[BOARD] initGameBoard already called, requesting state only.');
+        // Still refresh role/code in case of rejoin into a different lobby
+        isPlayer1Local = isPlayer1;
+        gameCodeLocal = gameCode;
+        window.gameCodeLocal = gameCode;
+        window.isPlayer1Local = isPlayer1;
+        window.socket = socket;
         socket.emit('get-game-state', { gameCode, isPlayer1 });
         return;
     }

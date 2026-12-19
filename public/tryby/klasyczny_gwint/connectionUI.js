@@ -7,7 +7,7 @@ const ConnectionUI = {
         this.isPlayer1 = isPlayer1;
         this.nickname = currentNickname;
         this.opponentNickname = null;
-        this.status = 'connecting'; 
+        this.status = 'connecting';
 
         this.injectUI();
         this.setupListeners();
@@ -26,7 +26,7 @@ const ConnectionUI = {
                 b.textContent = t('game.fullscreen');
                 b.onclick = () => { this.toggleFS(); b.remove(); };
                 document.body.appendChild(b);
-                setTimeout(() => { if(b.parentNode) b.remove(); }, 8000);
+                setTimeout(() => { if (b.parentNode) b.remove(); }, 8000);
             }, 1000);
         }
     },
@@ -109,10 +109,10 @@ const ConnectionUI = {
 
     startConnectionTimer() {
         if (this.timerInterval) clearInterval(this.timerInterval);
-        this.timeRemaining = 300; 
+        this.timeRemaining = 300;
 
         this.timerInterval = setInterval(() => {
-            if (this.status === 'connected') return;
+            if (this.status === 'connected' || this.status === 'waiting') return;
 
             this.timeRemaining--;
             if (this.timeRemaining <= 0) {
@@ -125,7 +125,9 @@ const ConnectionUI = {
             const secs = this.timeRemaining % 60;
             const timeStr = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 
-            if (this.status !== 'connected') {
+            if (this.status === 'waiting') {
+                this.text.textContent = t('game.connection.waitingOpponent');
+            } else if (this.status !== 'connected') {
                 this.text.textContent = t('game.connection.connectingWithTime', { time: timeStr });
             }
         }, 1000);
@@ -144,14 +146,33 @@ const ConnectionUI = {
             }
         });
 
+        this.socket.on('join-success', (data) => {
+            if (typeof data.isPlayer1 === 'boolean') {
+                this.isPlayer1 = data.isPlayer1;
+            }
+        });
+
         this.socket.on('opponent-status', (data) => {
+            if (!data) return;
+
+            // Prefer server-side identity over stale client flag
             if (data.player1Id && this.socket.id) {
                 this.isPlayer1 = (this.socket.id === data.player1Id);
+            } else if (data.player2Id && this.socket.id) {
+                this.isPlayer1 = (this.socket.id !== data.player2Id);
             }
+
+            const oppId = this.isPlayer1 ? data.player2Id : data.player1Id;
             const oppNick = this.isPlayer1 ? data.player2Nickname : data.player1Nickname;
-            const opponentConnected = this.isPlayer1 ? data.player2Connected : data.player1Connected;
+            const oppConnectedFlag = this.isPlayer1 ? data.player2Connected : data.player1Connected;
+            const oppInGameFlag = this.isPlayer1 ? data.player2InGame : data.player1InGame;
+
+            // Opponent is truly in the match only when their socket id is present, connected, AND on the game screen
+            const opponentPresent = Boolean(oppId);
+            const opponentConnected = Boolean(opponentPresent && oppConnectedFlag && oppInGameFlag !== false);
 
             window.opponentConnected = opponentConnected;
+
             const btn = document.getElementById('goToGameButton');
             if (btn) {
                 if (opponentConnected) {
@@ -166,10 +187,20 @@ const ConnectionUI = {
             if (oppNick) {
                 this.opponentNickname = oppNick;
                 if (this.oppLabel) this.oppLabel.textContent = oppNick;
+            } else if (this.oppLabel && !opponentPresent) {
+                this.oppLabel.textContent = '';
+                this.opponentNickname = null;
             }
 
-            if (opponentConnected) this.updateStatus('connected');
-            else this.updateStatus('reconnecting');
+            if (opponentConnected) {
+                this.updateStatus('connected');
+            } else if (!opponentPresent || oppInGameFlag === false) {
+                // Slot empty or opponent still in lobby — waiting, not "connected"
+                this.updateStatus('waiting');
+            } else {
+                // Slot exists and was in game, but offline / reconnecting
+                this.updateStatus('reconnecting');
+            }
         });
 
         this.socket.on('disconnect', () => {
@@ -186,6 +217,10 @@ const ConnectionUI = {
             case 'connected':
                 this.dot.style.backgroundColor = '#2ecc71';
                 this.text.textContent = t('game.connection.connected');
+                break;
+            case 'waiting':
+                this.dot.style.backgroundColor = '#f39c12';
+                this.text.textContent = t('game.connection.waitingOpponent');
                 break;
             case 'disconnected':
             case 'reconnecting':
@@ -208,8 +243,6 @@ const ConnectionUI = {
         this._beforeUnloadHandler = (e) => {
             if (this.status === 'connected') {
                 e.preventDefault();
-                // Nowoczesne przeglądarki ignorują własny tekst beforeunload.
-                // Pusta wartość uruchamia ich standardowe ostrzeżenie o utracie zmian.
                 e.returnValue = '';
                 return '';
             }

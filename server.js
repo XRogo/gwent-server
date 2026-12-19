@@ -476,8 +476,8 @@ function scheduleTokenExpiry(gameCode, which) {
         if (!g || !g[which] || g[which].connected) return;
 
         const tokenNick = which === 'p1'
-            ? ((game.p1 && game.p1.nickname) || game.player1Nickname)
-            : ((game.p2 && game.p2.nickname) || game.player2Nickname);
+            ? ((g.p1 && g.p1.nickname) || g.player1Nickname)
+            : ((g.p2 && g.p2.nickname) || g.player2Nickname);
         slog('TOKEN', { lobby: gameCode, actor: serverActor(), msg: `token of ${formatNick(tokenNick)} expired (20s offline)` });
         g[which].token = null;
         g[which].tokenLocked = false;
@@ -500,6 +500,8 @@ function buildStatus(game) {
         player2Id: game.p2 ? game.p2.socketId : null,
         player1Connected: !!(game.p1 && game.p1.connected && isSocketAlive(game.p1.socketId)),
         player2Connected: !!(game.p2 && game.p2.connected && isSocketAlive(game.p2.socketId)),
+        player1InGame: !!(game.p1 && game.p1.inGame),
+        player2InGame: !!(game.p2 && game.p2.inGame),
         player1Nickname: game.p1 ? game.p1.nickname : null,
         player2Nickname: game.p2 ? game.p2.nickname : null,
         player1Avatar: game.p1 ? (game.p1.avatar || null) : null,
@@ -582,6 +584,10 @@ function getActiveKickBan(game, socket) {
 function clearLobbyTimers(game) {
     if (!game) return;
     clearEmptyTimer(game);
+    if (game.lobbyStartTimer) {
+        clearTimeout(game.lobbyStartTimer);
+        game.lobbyStartTimer = null;
+    }
     if (game.selectionTimer) {
         clearInterval(game.selectionTimer);
         game.selectionTimer = null;
@@ -627,6 +633,10 @@ function removeHostLobby(gameCode, logReason) {
 function removeGuestFromLobby(gameCode, message) {
     const game = games[gameCode];
     if (!game || gameCode === 'TEST' || !game.p2) return;
+    if (game.lobbyStartTimer) {
+        clearTimeout(game.lobbyStartTimer);
+        game.lobbyStartTimer = null;
+    }
     if (game.selectionTimer) {
         clearInterval(game.selectionTimer);
         game.selectionTimer = null;
@@ -666,7 +676,9 @@ function createLobbyForSocket(socket) {
         gameState: null,
         gameStarted: false,
         gameEnded: false,
+        inSelection: false,
         kickedBans: [],
+        lobbyStartTimer: null,
         selectionTimer: null
     };
 
@@ -752,6 +764,7 @@ function assignToGame(game, socket, nickname, preferredIsP1, forceReclaim, clien
             nickname: nickname || (existing && existing.nickname) || null,
             ready: false,
             connected: true,
+            inGame: false,
             leaveTimer: null,
             tokenTimer: null,
             token: token,
@@ -1348,12 +1361,12 @@ io.on('connection', (socket) => {
         socket.join(gameCode);
         tryUnfreeze(game);
 
+        // Resume only real in-progress games or card-selection phase — not lobby-only "frozen"
         const resumeGame = Boolean(!game.gameEnded && (
-            game.gameStarted ||
             game.gameState ||
             game.status === 'playing' ||
             game.status === 'scoia-decision' ||
-            game.status === 'frozen'
+            game.inSelection
         ));
 
         socket.emit('join-success', {
@@ -1473,9 +1486,28 @@ io.on('connection', (socket) => {
             return;
         }
 
-        game.gameStarted = true;
+        if (game[assigned.role]) {
+            game[assigned.role].inGame = true;
+        }
         socket.join(gameCode);
-        tryUnfreeze(game);
+
+        // Selection phase vs in-progress game:
+        // - With gameState: real resume, keep gameStarted
+        // - Without gameState: card selection — do NOT mark gameStarted,
+        //   reset ready so lobby-ready does not auto force-finish with empty decks
+        if (game.gameState) {
+            game.gameStarted = true;
+            tryUnfreeze(game);
+        } else {
+            game.inSelection = true;
+            if (assigned.isPlayer1 && game.p1) game.p1.ready = false;
+            if (!assigned.isPlayer1 && game.p2) game.p2.ready = false;
+            if (typeof syncLegacy === 'function') syncLegacy(game);
+            if (game.status === 'frozen' || game.status === 'starting') {
+                game.status = 'open';
+            }
+            tryUnfreeze(game);
+        }
 
         socket.emit('join-success', {
             gameCode,
@@ -1483,7 +1515,8 @@ io.on('connection', (socket) => {
             role: assigned.role,
             player1Id: game.player1,
             player2Id: game.player2,
-            token: assigned.token
+            token: assigned.token,
+            resumeGame: Boolean(game.gameState && !game.gameEnded)
         });
 
         slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: `rejoined as ${assigned.role.toUpperCase()}` });
@@ -1655,6 +1688,10 @@ io.on('connection', (socket) => {
 
         slog('LOBBY', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: isReady ? 'ready' : 'unready' });
 
+        if (game.lobbyStartTimer) {
+            clearTimeout(game.lobbyStartTimer);
+            game.lobbyStartTimer = null;
+        }
         if (game.selectionTimer) {
             clearInterval(game.selectionTimer);
             game.selectionTimer = null;
@@ -1664,21 +1701,48 @@ io.on('connection', (socket) => {
         const r2 = !!game.player2Ready;
 
         if (r1 && r2) {
-            if (game.p1 || game.p2) game.status = 'frozen';
-            slog('LOBBY', { lobby: gameCode, actor: serverActor(), msg: 'both ready, starting' });
-            io.to(gameCode).emit('force-finish-selection');
-        } else if (r1 || r2) {
-            let count = 60;
-            game.selectionTimer = setInterval(() => {
-                io.to(gameCode).emit('start-game-countdown', { seconds: count });
-                count--;
-                if (count < 0) {
-                    clearInterval(game.selectionTimer);
-                    game.selectionTimer = null;
-                    if (game.p1 || game.p2) game.status = 'frozen';
-                    io.to(gameCode).emit('force-finish-selection');
+            // inSelection=true means both players are on the classic selection screen.
+            // Otherwise this is lobby ready — start a synchronized server-side 5s transition timer.
+            if (game.inSelection || game.gameState) {
+                if (game.p1 || game.p2) game.status = 'frozen';
+                slog('LOBBY', { lobby: gameCode, actor: serverActor(), msg: 'both ready, starting' });
+                io.to(gameCode).emit('force-finish-selection');
+            } else {
+                slog('LOBBY', { lobby: gameCode, actor: serverActor(), msg: 'both ready in lobby, waiting for selection' });
+                io.to(gameCode).emit('lobby-both-ready');
+                if (game.p1 && game.p2) {
+                    game.lobbyStartTimer = setTimeout(() => {
+                        const g = games[gameCode];
+                        if (!g) return;
+                        g.lobbyStartTimer = null;
+                        if (g.inSelection || g.gameState || g.gameEnded) return;
+                        refreshConnectionFlags(g);
+                        syncLegacy(g);
+                        if (!g.p1 || !g.p2 || !g.p1.connected || !g.p2.connected || !g.p1.ready || !g.p2.ready) return;
+                        g.inSelection = true;
+                        g.p1.ready = false;
+                        g.p2.ready = false;
+                        syncLegacy(g);
+                        slog('LOBBY', { lobby: gameCode, actor: serverActor(), msg: 'moving both players to selection' });
+                        io.to(gameCode).emit('lobby-start-game');
+                    }, 5000);
                 }
-            }, 1000);
+            }
+        } else if (r1 || r2) {
+            // Countdown only during card selection; lobby has its own 5s timer
+            if (game.inSelection || game.gameState) {
+                let count = 60;
+                game.selectionTimer = setInterval(() => {
+                    io.to(gameCode).emit('start-game-countdown', { seconds: count });
+                    count--;
+                    if (count < 0) {
+                        clearInterval(game.selectionTimer);
+                        game.selectionTimer = null;
+                        if (game.p1 || game.p2) game.status = 'frozen';
+                        io.to(gameCode).emit('force-finish-selection');
+                    }
+                }, 1000);
+            }
         } else {
             io.to(gameCode).emit('start-game-countdown', { seconds: null });
         }
@@ -1700,10 +1764,22 @@ io.on('connection', (socket) => {
 
     socket.on('send-to-p2', (data) => {
         if (data && data.message && data.message.type === 'start-game') {
+            // Do not set gameStarted here — players still enter card selection first.
+            // gameStarted is set when gameState is created in force-start-game / classic flow.
             const game = Object.values(games).find(candidate =>
                 candidate.p1 && candidate.p1.socketId === socket.id
             );
-            if (game) game.gameStarted = true;
+            if (game) {
+                if (game.lobbyStartTimer) {
+                    clearTimeout(game.lobbyStartTimer);
+                    game.lobbyStartTimer = null;
+                }
+                game.inSelection = true;
+                // Reset ready so selection screen requires a fresh ready from both players
+                if (game.p1) game.p1.ready = false;
+                if (game.p2) game.p2.ready = false;
+                if (typeof syncLegacy === 'function') syncLegacy(game);
+            }
         }
         if (data && data.player2Id) {
             io.to(data.player2Id).emit('message-from-p1', data.message);
@@ -1769,7 +1845,7 @@ io.on('connection', (socket) => {
             }
             const game = games[gameCode];
             if (!game) continue;
-            if (!game.gameStarted && !game.gameState && !game.gameEnded) {
+            if (!game.gameStarted && !game.inSelection && !game.gameState && !game.gameEnded) {
                 if (game.p1 && game.p1.socketId === socket.id) {
                     removeHostLobby(gameCode, 'host rozłączył się w lobby');
                     continue;
