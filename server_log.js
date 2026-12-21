@@ -21,7 +21,7 @@ function sanitizeNick(raw) {
 
 function formatNick(raw, role) {
     const name = sanitizeNick(raw);
-    const orange = '\x1b[38;5;208m';
+    const orange = '\x1b[33m';   // żółty (w Railway wygląda jak pomarańcz/żółty)
     const reset = '\x1b[0m';
     if (!name) return `${orange}*{guest}*${reset}`;
     if (role) return `${orange}*${name}*(${role})${reset}`;
@@ -29,7 +29,7 @@ function formatNick(raw, role) {
 }
 
 function serverActor() {
-    return '\x1b[38;5;82m[SERWER]\x1b[0m';
+    return '\x1b[32m[SERWER]\x1b[0m';   // zielony
 }
 
 /**
