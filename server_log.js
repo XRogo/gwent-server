@@ -21,13 +21,15 @@ function sanitizeNick(raw) {
 
 function formatNick(raw, role) {
     const name = sanitizeNick(raw);
-    if (!name) return '*{guest}*';
-    if (role) return `*${name}*(${role})`;
-    return `*${name}*`;
+    const orange = '\x1b[38;5;208m';
+    const reset = '\x1b[0m';
+    if (!name) return `${orange}*{guest}*${reset}`;
+    if (role) return `${orange}*${name}*(${role})${reset}`;
+    return `${orange}*${name}*${reset}`;
 }
 
 function serverActor() {
-    return '*{SERWER}*';
+    return '\x1b[38;5;82m[SERWER]\x1b[0m';
 }
 
 /**
