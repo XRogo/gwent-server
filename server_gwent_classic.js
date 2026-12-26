@@ -351,6 +351,11 @@ function executeMedicResurrection(game, gameCode, socket, io, isPlayer1, cardNum
             state.board[finalRow].push(cardNumer);
             sortRowByBasePower(state.board[finalRow]);
         }
+        slog('G CLS', {
+            lobby: gameCode,
+            actor: resolveSideLabel(game, isPlayer1),
+            msg: `medic revived ${cardNumer} on ${finalRow}`
+        });
         const berserkTransformed = checkAndApplyBerserkTransformations(state.board);
 
         // Iporz po revive medykiem - ta sama logika co przy zagraniu z reki
@@ -506,6 +511,7 @@ function executeMedicResurrection(game, gameCode, socket, io, isPlayer1, cardNum
 
         if (!chainMedic) {
             state.medicPending = false;
+            state._pendingMedicReviveable = null;
             const oppSide = isPlayer1 ? 'p2' : 'p1';
             if (!state[oppSide + 'Passed']) {
                 const nextPlayer = isPlayer1 ? game.player2 : game.player1;
@@ -547,6 +553,7 @@ function executeMedicResurrection(game, gameCode, socket, io, isPlayer1, cardNum
     } else {
         slogWarn('G CLS', { lobby: gameCode, actor: serverActor(), msg: `medic ${cardNumer} not in graveyard, cleared pending` });
         state.medicPending = false;
+        state._pendingMedicReviveable = null;
         const oppSide = isPlayer1 ? 'p2' : 'p1';
         if (!state[oppSide + 'Passed']) {
             state.currentTurn = isPlayer1 ? game.player2 : game.player1;
@@ -1386,15 +1393,19 @@ function registerClassicGwentEvents(socket, io, games) {
                     hand.splice(cardIdx, 1);
                     // logged in unified play line below
                 } else if (isSpecial) {
-                    targetRow = `${targetSide}S${finalPos}`;
-
                     // Manekin (Decoy) logic - Swapping card from board back to hand
+                    // Klient przy manekinie często nie wysyła pozycja/rowIdx → finalPos bywa undefined
+                    // (log: "p1Sundefined"). Manekin i tak ląduje NA rzędzie jednostki, nie w S.
                     if (cardObj.moc === 'manek' && data.targetCardNumer && data.targetRow) {
                         const tRow = data.targetRow;
                         const tNum = data.targetCardNumer;
+                        // Ustal finalPos z targetRow (np. p1R2 → 2) gdy klient nie podał pozycji
+                        const rowPosMatch = String(tRow).match(/R(\d)$/);
+                        if (rowPosMatch) finalPos = parseInt(rowPosMatch[1], 10);
+                        targetRow = tRow;
                         const rowArray = state.board[tRow];
                         if (rowArray) {
-                            const idx = rowArray.indexOf(tNum);
+                            const idx = rowArray.findIndex(n => String(n) === String(tNum));
                             if (idx !== -1) {
                                 // Podmień kartę na planszy na 001 (Manekin) - w miejscu, bez sortowania
                                 rowArray.splice(idx, 1, "001");
@@ -1409,6 +1420,10 @@ function registerClassicGwentEvents(socket, io, games) {
                             }
                         }
                     } else {
+                        if (finalPos === undefined || finalPos === null || finalPos === '') {
+                            finalPos = 1;
+                        }
+                        targetRow = `${targetSide}S${finalPos}`;
                         // Inne karty specjalne (róg, iporz, grzybki) zostają w slocie S
                         state.board[targetRow] = cardNumer;
                     }
@@ -1482,6 +1497,10 @@ function registerClassicGwentEvents(socket, io, games) {
 
                     // Berserk played into Grzybki check (handled below)
                     // Medic logic (Medyk)
+                    // WAŻNE: nie emituj medic-revive-prompt synchronicznie tutaj.
+                    // board-updated (animacja + renderAll) leci dopiero na końcu play-card
+                    // i potrafi zamknąć / zablokować powiękę otwartą wcześniej → freeze (medicPending).
+                    // Prompt odkładamy do po board-updated (setTimeout), tak jak przy chain medyku.
                     if (cardObj.moc === 'medyk') {
                         const grave = isPlayer1 ? state.p1Graveyard : state.p2Graveyard;
                         const reviveable = getReviveableCards(grave);
@@ -1498,7 +1517,7 @@ function registerClassicGwentEvents(socket, io, games) {
                                 }, 800);
                             } else {
                                 state.medicPending = true;
-                                socket.emit('medic-revive-prompt', { graveyard: reviveable });
+                                state._pendingMedicReviveable = reviveable.slice();
                                 slog('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: `played ${cardNumer} on ${targetRow} (medic, pending ${reviveable.length})` });
                             }
                         }
@@ -1709,6 +1728,18 @@ function registerClassicGwentEvents(socket, io, games) {
                         graveyard: isPlayer1 ? state.p1Graveyard : state.p2Graveyard
                     });
                 }
+
+                // Prompt medyka DOPIERO po board-updated (klient skończy animację / renderAll).
+                // Wcześniejsze emitowanie zamykało powiękę i zostawiało medicPending → freeze.
+                if (state.medicPending && state._pendingMedicReviveable && state._pendingMedicReviveable.length > 0) {
+                    const reviveableForPrompt = state._pendingMedicReviveable;
+                    state._pendingMedicReviveable = null;
+                    setTimeout(() => {
+                        if (!game.gameState || !game.gameState.medicPending) return;
+                        if (game.gameState.currentTurn !== socket.id) return;
+                        socket.emit('medic-revive-prompt', { graveyard: reviveableForPrompt });
+                    }, 600);
+                }
             } else {
                 const playerSide = isPlayer1 ? 'P1' : 'P2';
                 slogWarn('G CLS', { lobby: gameCode, actor: resolveSideLabel(game, isPlayer1), msg: `blocked: play ${cardNumer} (card not in hand)` });
@@ -1737,6 +1768,7 @@ function registerClassicGwentEvents(socket, io, games) {
             if (state.currentTurn !== socket.id) return;
 
             state.medicPending = false;
+            state._pendingMedicReviveable = null;
             slog('G CLS', { lobby: gameCode, actor: resolvePlayerLabel(socket, game), msg: 'medic cancelled' });
 
             // Zmień turę jeśli przeciwnik nie spasował
